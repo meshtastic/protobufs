@@ -190,14 +190,9 @@ message TrafficManagementStats {
   uint32 unknown_packet_drops = 4;
 
   /*
-   * Number of packets with hop_limit exhausted for local-only broadcast
-   */
-  uint32 hop_exhausted_packets = 5;
-
-  /*
    * Number of times router hop preservation was applied
    */
-  uint32 router_hops_preserved = 6;
+  uint32 router_hops_preserved = 5;
 }
 
 /*
