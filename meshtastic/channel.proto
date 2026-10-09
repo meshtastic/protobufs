@@ -63,37 +63,24 @@ message ChannelSettings {
   string name = 2;
 
   /*
-   * Used to construct a globally unique channel ID.
-   * The full globally unique ID will be: "name.id" where ID is shown as base36.
-   * Assuming that the number of meshtastic users is below 20K (true for a long time)
-   * the chance of this 64 bit random number colliding with anyone else is super low.
-   * And the penalty for collision is low as well, it just means that anyone trying to decrypt channel messages might need to
-   * try multiple candidate channels.
-   * Any time a non wire compatible change is made to a channel, this field should be regenerated.
-   * A channel shared by name alone, with no id and the default PSK, is as insecure as its name
-   * is public; a sender that wants privacy generates both.
-   */
-  fixed32 id = 3;
-
-  /*
    * Per-channel module settings.
    */
-  ModuleSettings module_settings = 4;
+  ModuleSettings module_settings = 3;
 
   /*
    * Intended reach of this channel. It travels in the channel URL, so everyone who
    * joins the channel launches its traffic the same way.
    *
    * Scope caps the hop_start a node launches with on this channel, decides whether a
-   * node may set CHANNEL_UPLINK on it, and tells congestion control whether it may raise
-   * that cap. It is a sender-side rule: a relay cannot read it, and enforces reach with
+   * node may set CHANNEL_UPLINK on it, and how far a busy channel shortens a broadcast's
+   * launch. It is a sender-side rule: a relay cannot read it, and enforces reach with
    * RelayConfig instead.
    *
-   * | scope    | launch hop_start | CHANNEL_UPLINK | congestion control may raise | scope_code |
-   * |----------|------------------|----------------|------------------------------|------------|
-   * | LOCAL    | 1                | refused        | no                           | no         |
-   * | REGIONAL | region default   | refused        | yes, to the region maximum   | home_region |
-   * | GLOBAL   | 15               | allowed        | yes                          | no         |
+   * | scope    | launch hop_start | CHANNEL_UPLINK | busy, from 25 % / 40 % util  | scope_code  |
+   * |----------|------------------|----------------|------------------------------|-------------|
+   * | LOCAL    | 1                | refused        | 1 / 1                        | no          |
+   * | REGIONAL | region default   | refused        | default - 1 / 2, at least 2  | home_region |
+   * | GLOBAL   | 15               | allowed        | region default / 2           | no          |
    *
    * A direct message launches with the sender's primary-channel scope unless the client
    * sets hop_start itself; after the first flood it steers by next_hop, so the same
@@ -116,7 +103,7 @@ message ChannelSettings {
   /*
    * Intended reach of this channel, enforced by senders.
    */
-  Scope scope = 5;
+  Scope scope = 4;
 }
 
 /*
