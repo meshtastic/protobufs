@@ -15,7 +15,8 @@ option swift_prefix = "";
  * Payload for MESH_BEACON_APP packets.
  * Periodically broadcast by nodes in beacon mode.
  * Listeners deliver the text message to the local inbox and cache any offered
- * channel/preset for the client app to act on - the firmware never auto-applies them.
+ * channel, modulation and frequency for the client app to act on - the firmware never
+ * auto-applies them.
  */
 message MeshBeacon {
   /*
@@ -30,7 +31,7 @@ message MeshBeacon {
   ChannelSettings offer_channel = 2;
 
   /*
-   * Optional region being advertised alongside offer_preset.
+   * Optional region being advertised alongside offer_preset or offer_custom_modem.
    */
   Config.LoRaConfig.RegionCode offer_region = 3;
 
@@ -76,7 +77,10 @@ message MeshBeacon {
  */
 message CustomModem {
   /*
-   * Bandwidth in kHz, as Config.LoRaConfig.bandwidth (31 means 31.25, 62 means 62.5).
+   * Bandwidth as Config.LoRaConfig.bandwidth, which is an encoded value rather than literal kHz:
+   * 8 means 7.8, 10 means 10.4, 16 means 15.6, 21 means 20.8, 31 means 31.25, 42 means 41.7,
+   * 62 means 62.5, 200 means 203.125, 400 means 406.25, 800 means 812.5, 1600 means 1625.
+   * Other values are taken as kHz.
    */
   uint32 bandwidth = 1;
 

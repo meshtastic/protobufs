@@ -1257,7 +1257,8 @@ message ModuleConfig {
     /*
      * Optional channel (name + PSK) to advertise in the MeshBeacon offer_channel field.
      * Firmware clears id, channel_num and module_settings, which describe a node's own copy of a
-     * channel rather than the channel a listener joins. use_aead is kept: joiners need it.
+     * channel rather than the channel a listener joins. use_aead, uplink_enabled and
+     * downlink_enabled are kept.
      */
     ChannelSettings broadcast_offer_channel = 5;
 
