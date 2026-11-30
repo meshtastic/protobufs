@@ -180,15 +180,21 @@ the Kotlin/Native toolchain; a cold build of every target takes tens of minutes.
 ## Public API
 
 `api/protobufs.api`, `api/protobufs.klib.api`, `api/serialization.api` and `api/serialization.klib.api` hold the
-public API of the generated code. The check reads every target's klib, so run it on a Mac after `./kotlin build`:
+public API of the generated code. CI runs `compat`, which fails only when the baseline has a declaration the
+build no longer does, so a `.proto` change that adds a field needs no baseline update and no Mac; a removed,
+renamed or retyped field fails. The check reads every target's klib, so run it on a Mac after `./kotlin build`:
 
 ```bash
-./kotlin run -m abitool -- check "$PWD/build" api protobufs
-./kotlin run -m abitool -- check "$PWD/build" api serialization
+./kotlin run -m abitool -- compat "$PWD/build" api protobufs
+./kotlin run -m abitool -- compat "$PWD/build" api serialization
 ```
 
-A `.proto` change that adds, renames or removes a field changes the API: dump the new baseline with
-`./kotlin run -m abitool -- dump "$PWD/build" api <module>` and commit it with the change. CI runs `check`.
+`check` fails on any difference, and `dump` rewrites the baseline; run both on a Mac after a deliberate API
+change, and commit the dump so the baseline keeps up with the schema:
+
+```bash
+./kotlin run -m abitool -- dump "$PWD/build" api <module>
+```
 
 ## Publish locally
 
