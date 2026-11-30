@@ -1282,14 +1282,14 @@ message ModuleConfig {
     reserved "broadcast_on_channel", "broadcast_on_region", "broadcast_on_preset";
 
     /*
-     * How often to broadcast, in seconds. Min 3600 (1 h), max 604800 (7 days), default 3600.
+     * How often to broadcast, in seconds. Min 3600 (1 h), max 864000 (10 days), default 3600.
      */
     uint32 broadcast_interval_secs = 11 [(meshtastic.field_metadata) = {
       label: "Interval"
-      description: "How often a beacon is broadcast. Minimum 1 hour, maximum 7 days."
+      description: "How often a beacon is broadcast. Minimum 1 hour, maximum 10 days."
       unit: "s"
       min_value: 3600
-      max_value: 604800
+      max_value: 864000
     }];
 
     /*
