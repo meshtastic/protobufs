@@ -18,6 +18,7 @@ settings:
     namespace: org.meshtastic.proto.serialization
     compileSdk: 37
     minSdk: 24
+    targetSdk: 24
   kotlin:
     version: 2.4.21
   # Class file 55 and an API bound of 11, so a JDK 21 consumer can load it.
