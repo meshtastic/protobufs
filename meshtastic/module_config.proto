@@ -1212,10 +1212,18 @@ message ModuleConfig {
        * that only decodes TEXT_MESSAGE_APP still receives the human-readable text.
        */
       FLAG_LEGACY_SPLIT = 4;
+
+      /*
+       * Advertise this radio's own LoRa settings, read when each beacon is sent, instead of
+       * broadcast_offer_region, broadcast_offer_preset and broadcast_offer_frequency_slot. On
+       * custom settings (Config.LoRaConfig.use_preset false) the offer carries them as
+       * MeshBeacon.offer_custom_modem, with offer_frequency_slot or offer_override_frequency.
+       */
+      FLAG_OFFER_RADIO_SETTINGS = 8;
     }
 
     /*
-     * Bitwise-OR of Flags values (listen / broadcast / legacy-split toggles).
+     * Bitwise-OR of Flags values. Firmware clears bits that name no flag.
      */
     uint32 flags = 1;
 
@@ -1248,6 +1256,8 @@ message ModuleConfig {
 
     /*
      * Optional channel (name + PSK) to advertise in the MeshBeacon offer_channel field.
+     * Firmware clears id, channel_num and module_settings, which describe a node's own copy of a
+     * channel rather than the channel a listener joins. use_aead is kept: joiners need it.
      */
     ChannelSettings broadcast_offer_channel = 5;
 
@@ -1271,13 +1281,14 @@ message ModuleConfig {
     reserved "broadcast_on_channel", "broadcast_on_region", "broadcast_on_preset";
 
     /*
-     * How often to broadcast, in seconds. Min 3600 (1 h), default 3600.
+     * How often to broadcast, in seconds. Min 3600 (1 h), max 604800 (7 days), default 3600.
      */
     uint32 broadcast_interval_secs = 11 [(meshtastic.field_metadata) = {
       label: "Interval"
-      description: "How often a beacon is broadcast. Minimum 1 hour."
+      description: "How often a beacon is broadcast. Minimum 1 hour, maximum 7 days."
       unit: "s"
       min_value: 3600
+      max_value: 604800
     }];
 
     /*
