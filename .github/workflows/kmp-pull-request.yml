@@ -37,6 +37,7 @@ jobs:
     # macOS, because the Toolchain builds Apple targets only on a Mac: on Linux `./kotlin build`
     # skips them, and the ABI check would report their API as removed.
     runs-on: macos-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: packages/kmp
@@ -63,7 +64,9 @@ jobs:
       - name: Build KMP package
         run: ./kotlin build
 
-      - name: API check
+      # Fails only when the baseline has a declaration the build no longer does, so a proto PR that adds a
+      # field needs no Mac to refresh the dump; a removed, renamed or retyped field fails.
+      - name: API compatibility check
         run: |
-          ./kotlin run -m abitool -- check "$PWD/build" api protobufs
-          ./kotlin run -m abitool -- check "$PWD/build" api serialization
+          ./kotlin run -m abitool -- compat "$PWD/build" api protobufs
+          ./kotlin run -m abitool -- compat "$PWD/build" api serialization

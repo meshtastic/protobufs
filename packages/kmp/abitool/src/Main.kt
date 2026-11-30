@@ -15,10 +15,12 @@ internal fun baselineTargets(klibDump: File): Set<String> {
     return header.removePrefix(TARGETS_PREFIX).substringBefore(']').split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 }
 
-// Usage: abitool <dump|check> <buildDir> <apiDir> <module>
-// dump writes <apiDir>/<module>.api and <module>.klib.api; check compares and exits 1 on drift.
+// Usage: abitool <dump|check|compat> <buildDir> <apiDir> <module>
+// dump writes <apiDir>/<module>.api and <module>.klib.api; check compares and exits 1 on any drift;
+// compat exits 1 only when a declaration the baseline has is gone or changed, so an added proto field
+// passes and a removed or retyped one fails.
 fun main(args: Array<String>) {
-    require(args.size == 4) { "usage: abitool <dump|check> <buildDir> <apiDir> <module>" }
+    require(args.size == 4) { "usage: abitool <dump|check|compat> <buildDir> <apiDir> <module>" }
     val (mode, buildDirArg, apiDirArg, module) = args
     val tasks = File(buildDirArg, "tasks")
     val apiDir = File(apiDirArg)
@@ -63,6 +65,26 @@ fun main(args: Array<String>) {
             val diffs = listOf(jvmFile, klibFile).mapNotNull { tools.filesDiff(it, File(tmp, it.name)) }
             if (diffs.isEmpty()) println("ABI check passed (${klibs.size} klib targets)")
             else { diffs.forEach(::println); exitProcess(1) }
+        }
+        "compat" -> {
+            // A declaration is keyed with its enclosing declarations (found by indentation), so the same line
+            // under two classes is two declarations. Header comments (targets, rendering settings) are not.
+            fun declarations(text: String): List<String> {
+                val path = ArrayDeque<Pair<Int, String>>()
+                return text.lineSequence().filter { it.isNotBlank() && !it.startsWith("//") }.map { line ->
+                    val indent = line.length - line.trimStart().length
+                    while (path.isNotEmpty() && path.last().first >= indent) path.removeLast()
+                    val key = (path.map { it.second } + line.trim()).joinToString(" > ")
+                    path.addLast(indent to line.trim())
+                    key
+                }.toList()
+            }
+            val gone = listOf(jvmFile to jvmText, klibFile to klibText).flatMap { (file, text) ->
+                val now = declarations(text).toSet()
+                declarations(file.readText()).filter { it !in now }.map { "${file.name}: $it" }
+            }
+            if (gone.isEmpty()) println("ABI compatible with the baseline (${klibs.size} klib targets)")
+            else { println("Declarations the baseline has that the build no longer does:"); gone.forEach(::println); exitProcess(1) }
         }
         else -> error("unknown mode $mode")
     }
