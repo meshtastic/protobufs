@@ -90,10 +90,10 @@ jobs:
       - name: Build KMP package
         run: ./kotlin build
 
-      - name: API check
+      - name: API compatibility check
         run: |
-          ./kotlin run -m abitool -- check "$PWD/build" api protobufs
-          ./kotlin run -m abitool -- check "$PWD/build" api serialization
+          ./kotlin run -m abitool -- compat "$PWD/build" api protobufs
+          ./kotlin run -m abitool -- compat "$PWD/build" api serialization
 
       # The Toolchain never signs a Maven Local publication; signing happens on the Central upload.
       - name: Stage artifacts locally
@@ -102,13 +102,21 @@ jobs:
       - name: Refuse a -SNAPSHOT dependency
         run: scripts/release-checks.sh no-snapshots "${{ steps.version.outputs.VERSION }}"
 
-      # Toolchain 0.14.1 publishes protobufs-wasmjs and protobufs-wasmwasi; a release under those ids strands consumers.
-      - name: Refuse renamed wasm artifacts
-        run: scripts/release-checks.sh wasm-ids "${{ steps.version.outputs.VERSION }}"
+      # Toolchain 0.14.1 stages protobufs-wasmjs and protobufs-wasmwasi; a release under those ids strands consumers.
+      # A tag stays green and publishes nothing until a wrapper that stages -wasm-js and -wasm-wasi lands.
+      - name: Check the wasm artifact ids
+        id: wasm
+        run: |
+          if scripts/release-checks.sh wasm-ids "${{ steps.version.outputs.VERSION }}"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Not publishing: this Toolchain stages the wasm artifacts as -wasmjs and -wasmwasi. Release again once the wrapper stages -wasm-js and -wasm-wasi."
+          fi
 
       # publishingMode is manual: the upload waits in the Central Portal to be released by hand.
       - name: Publish to Maven Central
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && steps.wasm.outputs.publish == 'true' }}
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
           KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}

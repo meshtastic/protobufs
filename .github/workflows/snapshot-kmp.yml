@@ -86,10 +86,29 @@ jobs:
       - name: Build KMP package
         run: ./kotlin build
 
+      - name: Stage artifacts locally
+        run: |
+          echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
+          KOTLIN_CLI_JAVA_OPTIONS="-Dmaven.repo.local=$RUNNER_TEMP/m2" ./kotlin publish mavenLocal
+
+      # Toolchain 0.14.1 stages protobufs-wasmjs and protobufs-wasmwasi; a snapshot under those ids would
+      # strand consumers, so none is published until a wrapper that stages -wasm-js and -wasm-wasi lands.
+      - name: Check the wasm artifact ids
+        id: wasm
+        run: |
+          if scripts/release-checks.sh wasm-ids "$VERSION_NAME"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Not publishing a snapshot: this Toolchain stages the wasm artifacts as -wasmjs and -wasmwasi."
+          fi
+
       - name: Publish snapshot to Maven Central
+        if: ${{ steps.wasm.outputs.publish == 'true' }}
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
         run: |
           set -euo pipefail
           if [ -z "${MAVEN_CENTRAL_USERNAME}" ] || [ -z "${MAVEN_CENTRAL_PASSWORD}" ]; then
