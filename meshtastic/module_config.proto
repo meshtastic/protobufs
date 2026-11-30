@@ -1219,7 +1219,7 @@ message ModuleConfig {
        * custom settings (Config.LoRaConfig.use_preset false) the offer carries them as
        * MeshBeacon.offer_custom_modem, with offer_frequency_slot or offer_override_frequency.
        */
-      FLAG_OFFER_RADIO_SETTINGS = 8;
+      FLAG_OFFER_OWN_SETTINGS = 8;
     }
 
     /*
