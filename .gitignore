@@ -2,11 +2,11 @@
 
 # Generated protobuf files
 packages/ts/lib/
-packages/kmp/.gradle/
 packages/kmp/build/
-packages/kmp/serialization/build/
-packages/kmp/buildSrc/.gradle/
-packages/kmp/buildSrc/build/
+packages/kmp/.kotlin/
+# Left by Gradle builds from before the Toolchain move
+packages/kmp/.gradle/
+packages/kmp/buildSrc/
 .bin/
 
 # Local build of the field-metadata protoc plugin
