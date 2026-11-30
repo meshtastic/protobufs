@@ -17,39 +17,33 @@ permissions:
 
 jobs:
   publish-snapshot:
-    runs-on: ubuntu-latest
+    # macOS, because the Toolchain builds Apple targets only on a Mac: on Linux `./kotlin build` skips
+    # them, and the snapshot would lack the Apple artifacts.
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: packages/kmp
+    env:
+      KOTLIN_CLI_NO_WELCOME_BANNER: 1
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
+      - name: Point the toolchain caches at one directory
+        run: |
+          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
+          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          # Drop the action's default `tools` package. SDK Tools is obsolete and is no
-          # longer served reliably, so sdkmanager intermittently fails the job with
-          # "Failed to find package 'tools'" before Gradle ever runs.
-          packages: platform-tools
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      - name: Cache Konan (Kotlin/Native toolchain)
+      - name: Cache the Kotlin Toolchain and dependencies
         uses: actions/cache@v6
         with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('packages/kmp/build.gradle.kts', 'packages/kmp/gradle/wrapper/gradle-wrapper.properties') }}
+          path: ~/kotlin-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('packages/kmp/kotlin', 'packages/kmp/project.yaml', 'packages/kmp/*/module.yaml', 'packages/kmp/plugins/*/module.yaml') }}
           restore-keys: |
-            konan-${{ runner.os }}-
+            kotlin-${{ runner.os }}-
 
       - name: Set version name
         env:
@@ -67,8 +61,8 @@ jobs:
           # newer commit sorts higher, so bots pick the newest. Still sorts ABOVE the
           # tag's release (no downgrade) and BELOW the next release. `--long` forces
           # the -<N>-g<sha> suffix even on a tagged commit, so a bare `-SNAPSHOT`
-          # (which sorts below its base) is never produced. (Local fallback in
-          # build.gradle.kts still uses bare `-SNAPSHOT`.)
+          # (which sorts below its base) is never produced. (The committed module.yaml
+          # placeholder is a bare `-SNAPSHOT`, for local builds only.)
           #
           # Parsed right-to-left (describe = <tag>-<N>-g<sha>) so a hyphenated tag
           # like v1.2.3-rc1 would still split correctly.
@@ -86,18 +80,24 @@ jobs:
             echo "VERSION_NAME=${TAG}-b-${SLUG}.${COUNT}-${SHA}-SNAPSHOT" >> "$GITHUB_ENV"
           fi
 
+      - name: Set the version
+        run: scripts/set-version.sh "$VERSION_NAME"
+
       - name: Build KMP package
-        run: packages/kmp/gradlew --no-daemon -p packages/kmp build -PVERSION_NAME=${{ env.VERSION_NAME }}
+        run: ./kotlin build
 
       - name: Publish snapshot to Maven Central
         env:
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_SIGNING_KEY }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "${ORG_GRADLE_PROJECT_mavenCentralUsername}" ] || [ -z "${ORG_GRADLE_PROJECT_mavenCentralPassword}" ]; then
+          if [ -z "${MAVEN_CENTRAL_USERNAME}" ] || [ -z "${MAVEN_CENTRAL_PASSWORD}" ]; then
             echo "Missing Maven Central secrets - skipping snapshot publish." >&2
             exit 0
           fi
-          packages/kmp/gradlew --no-daemon -p packages/kmp publishAllPublicationsToMavenCentralRepository -PVERSION_NAME=${{ env.VERSION_NAME }}
+          # The central-snapshots repository in each module.yaml reads its credentials from this file.
+          umask 077
+          mkdir -p build
+          printf 'user=%s\npassword=%s\n' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" > build/central-snapshots.properties
+          ./kotlin publish central-snapshots
