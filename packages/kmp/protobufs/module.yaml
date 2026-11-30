@@ -15,6 +15,7 @@ settings:
     namespace: org.meshtastic.proto
     compileSdk: 37
     minSdk: 24
+    targetSdk: 24
   kotlin:
     version: 2.4.21
     # Wire-generated code
