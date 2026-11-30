@@ -55,3 +55,12 @@ repositories:
   - url: mavenLocal
     publish: true
     resolve: false
+  # Master pushes publish snapshots here (snapshot-kmp.yml writes the properties file from the Central secrets).
+  - id: central-snapshots
+    url: https://central.sonatype.com/repository/maven-snapshots/
+    publish: true
+    resolve: false
+    credentials:
+      file: ../build/central-snapshots.properties
+      usernameKey: user
+      passwordKey: password
