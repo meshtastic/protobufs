@@ -213,3 +213,6 @@ KOTLIN_CLI_JAVA_OPTIONS="-Dmaven.repo.local=$PWD/build/m2" ./kotlin publish mave
 `./kotlin publish mavenCentral` uploads `protobufs` and `protobufs-serialization` as one Central Portal
 deployment, so the two are validated and released together or not at all. The modules set
 `publishingMode: manual`: the upload waits in the Central Portal to be released by hand.
+
+While the Toolchain stages the wasm artifacts as `-wasmjs` and `-wasmwasi` (0.14.1), a tag or snapshot run
+finishes green with a notice and publishes nothing: consumers resolve `-wasm-js` and `-wasm-wasi`.
