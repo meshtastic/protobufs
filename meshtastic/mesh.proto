@@ -1111,9 +1111,11 @@ message RouteDiscovery {
   repeated fixed32 route = 1;
 
   /*
+   * Deprecated in 3.0: use snr_towards_q4 (sint32) instead.
    * The list of SNRs (in dB, scaled by 4) in the route towards the destination.
+   * Negative int32 values encode as 10-byte varints on the wire.
    */
-  repeated int32 snr_towards = 2;
+  repeated int32 snr_towards = 2 [deprecated = true];
 
   /*
    * The list of nodenums the packet has visited on the way back from the destination.
@@ -1121,9 +1123,25 @@ message RouteDiscovery {
   repeated fixed32 route_back = 3;
 
   /*
+   * Deprecated in 3.0: use snr_back_q4 (sint32) instead.
    * The list of SNRs (in dB, scaled by 4) in the route back from the destination.
+   * Negative int32 values encode as 10-byte varints on the wire.
    */
-  repeated int32 snr_back = 4;
+  repeated int32 snr_back = 4 [deprecated = true];
+
+  /*
+   * The list of SNRs (in dB, scaled by 4, zigzag-encoded) in the route towards the destination.
+   * -128 (INT8_MIN) represents an unknown SNR.
+   * Replaces snr_towards (tag 2) in 3.0 so negative SNRs encode in 1-2 bytes instead of 10.
+   */
+  repeated sint32 snr_towards_q4 = 5;
+
+  /*
+   * The list of SNRs (in dB, scaled by 4, zigzag-encoded) in the route back from the destination.
+   * -128 (INT8_MIN) represents an unknown SNR.
+   * Replaces snr_back (tag 4) in 3.0 so negative SNRs encode in 1-2 bytes instead of 10.
+   */
+  repeated sint32 snr_back_q4 = 6;
 }
 
 /*

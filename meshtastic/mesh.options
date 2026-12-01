@@ -12,12 +12,26 @@
 *User.long_name max_size:40
 *User.short_name max_size:5
 
-*RouteDiscovery.route max_count:8
-*RouteDiscovery.snr_towards max_count:8
+# Traceroute route/SNR bounds (3.0). With sint32 zigzag SNR (1 B for [-16, +15.75] dB,
+# 2 B worst-case including INT8_MIN unknown) and fixed32 nodenums (4 B), max_count:16
+# records up to 15 intermediate relays + 16 link SNRs per direction (supporting zero-cost
+# hops between routers) while keeping packed wire size <= 200 B worst-case (160 B typical),
+# fitting inside the 255 B LoRa PHY MTU even with 16 B PacketHeader + 12 B AEAD/PKC +
+# ~14 B Data framing.
+# Legacy tags 2/4 (snr_towards/snr_back) remain at max_count:16 so existing firmware
+# (which derives ROUTE_SIZE from route[]) compiles without buffer-overflow risk before
+# migrating to snr_towards_q4/snr_back_q4; flip tags 2/4 to type:FT_IGNORE once firmware
+# drops references to them.
+*RouteDiscovery.route max_count:16
+*RouteDiscovery.snr_towards max_count:16
 *RouteDiscovery.snr_towards int_size:8
-*RouteDiscovery.route_back max_count:8
-*RouteDiscovery.snr_back max_count:8
+*RouteDiscovery.route_back max_count:16
+*RouteDiscovery.snr_back max_count:16
 *RouteDiscovery.snr_back int_size:8
+*RouteDiscovery.snr_towards_q4 max_count:16
+*RouteDiscovery.snr_towards_q4 int_size:8
+*RouteDiscovery.snr_back_q4 max_count:16
+*RouteDiscovery.snr_back_q4 int_size:8
 
 # note: this payload length is ONLY the bytes that are sent inside of the Data protobuf (excluding protobuf overhead). The 16 byte header is
 # outside of this envelope
