@@ -20,7 +20,8 @@ because 0x00 (the vendor as a whole) and 0xFF (any other device from that vendor
 are reserved, and every packed hw_model then fits two varint bytes. Ids and slugs
 are unique. An allocated id is permanent: against --base it may not disappear or
 change its slug. Each hardware registry's revision is its entry count, which
-therefore only grows.
+therefore only grows. A device states `oem_fixed_gps: true` when its maker wired
+the GPS, and leaves the key out otherwise.
 
 Regions and presets: entries name a RegionCode or ModemPreset, values are in range,
 and any change to the data must raise `revision` in its YAML. regions.yaml holds
@@ -238,7 +239,7 @@ def build_hardware(files, errors):
             continue
         for index, device in enumerate(doc['devices']):
             dwhere = '%s devices[%d]' % (where, index)
-            if not exact_keys(errors, dwhere, device, ('id', 'slug', 'name')):
+            if not exact_keys(errors, dwhere, device, ('id', 'slug', 'name'), ('oem_fixed_gps',)):
                 continue
             did, dslug = device['id'], device['slug']
             if not is_int(did) or not DEVICE_MIN <= did <= DEVICE_MAX:
@@ -257,6 +258,11 @@ def build_hardware(files, errors):
             packed_ids[packed], device_slugs[dslug] = dslug, '0x%04X' % packed
             entry = {'vendor_id': vid, 'device_id': did, 'slug': dslug,
                      'name': text(errors, dwhere, device['name'], 'name')}
+            if 'oem_fixed_gps' in device:
+                if device['oem_fixed_gps'] is not True:
+                    errors.add(dwhere, 'oem_fixed_gps is stated as true or left out')
+                else:
+                    entry['oem_fixed_gps'] = True
             devices.append(entry)
 
     vendors.sort(key=lambda e: e['vendor_id'])
@@ -815,6 +821,8 @@ def selftest(enums):
     expect('vendor 0x00 outside the legacy file', True, hardware(dict(acme, id=0x00), [board]))
     expect('an unknown key', True, hardware(acme, [dict(board, colour='red')]))
     expect('a lower-case device slug', True, hardware(acme, [dict(board, slug='acme_board')]))
+    expect('oem_fixed_gps true', False, hardware(acme, [dict(board, oem_fixed_gps=True)]))
+    expect('oem_fixed_gps false', True, hardware(acme, [dict(board, oem_fixed_gps=False)]))
 
     base_devices = {'devices': [{'vendor_id': 1, 'device_id': 1, 'slug': 'ACME_BOARD', 'name': 'Board'}]}
 

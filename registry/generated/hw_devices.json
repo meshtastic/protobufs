@@ -1,5 +1,5 @@
 {
-  "revision": 148,
+  "revision": 155,
   "devices": [
     {
       "vendor_id": 0,
@@ -23,7 +23,8 @@
       "vendor_id": 0,
       "device_id": 4,
       "slug": "TBEAM",
-      "name": "LILYGO T-Beam"
+      "name": "LILYGO T-Beam",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -41,7 +42,8 @@
       "vendor_id": 0,
       "device_id": 7,
       "slug": "T_ECHO",
-      "name": "LILYGO T-Echo"
+      "name": "LILYGO T-Echo",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -71,7 +73,8 @@
       "vendor_id": 0,
       "device_id": 12,
       "slug": "LILYGO_TBEAM_S3_CORE",
-      "name": "LILYGO T-Beam Supreme"
+      "name": "LILYGO T-Beam Supreme",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -125,7 +128,8 @@
       "vendor_id": 0,
       "device_id": 21,
       "slug": "WIO_WM1110",
-      "name": "Seeed Wio WM1110 Tracker"
+      "name": "Seeed Wio WM1110 Tracker",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -173,7 +177,8 @@
       "vendor_id": 0,
       "device_id": 29,
       "slug": "CANARYONE",
-      "name": "Canary One"
+      "name": "Canary One",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -197,7 +202,8 @@
       "vendor_id": 0,
       "device_id": 33,
       "slug": "T_ECHO_PLUS",
-      "name": "LILYGO T-Echo Plus"
+      "name": "LILYGO T-Echo Plus",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -287,7 +293,8 @@
       "vendor_id": 0,
       "device_id": 48,
       "slug": "HELTEC_WIRELESS_TRACKER",
-      "name": "Heltec Wireless Tracker V1.1"
+      "name": "Heltec Wireless Tracker V1.1",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -425,7 +432,8 @@
       "vendor_id": 0,
       "device_id": 71,
       "slug": "TRACKER_T1000_E",
-      "name": "Seeed SenseCAP T1000-E"
+      "name": "Seeed SenseCAP T1000-E",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -533,7 +541,8 @@
       "vendor_id": 0,
       "device_id": 89,
       "slug": "THINKNODE_M1",
-      "name": "ThinkNode M1"
+      "name": "ThinkNode M1",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -593,13 +602,15 @@
       "vendor_id": 0,
       "device_id": 99,
       "slug": "SEEED_WIO_TRACKER_L1",
-      "name": "Seeed Wio Tracker L1"
+      "name": "Seeed Wio Tracker L1",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
       "device_id": 100,
       "slug": "SEEED_WIO_TRACKER_L1_EINK",
-      "name": "Seeed Wio Tracker L1 E-Ink"
+      "name": "Seeed Wio Tracker L1 E-Ink",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -611,13 +622,15 @@
       "vendor_id": 0,
       "device_id": 102,
       "slug": "T_DECK_PRO",
-      "name": "LILYGO T-Deck Pro"
+      "name": "LILYGO T-Deck Pro",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
       "device_id": 103,
       "slug": "T_LORA_PAGER",
-      "name": "LILYGO T-LoRa Pager"
+      "name": "LILYGO T-LoRa Pager",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -629,7 +642,8 @@
       "vendor_id": 0,
       "device_id": 105,
       "slug": "WISMESH_TAG",
-      "name": "RAK WisMesh Tag"
+      "name": "RAK WisMesh Tag",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -677,7 +691,8 @@
       "vendor_id": 0,
       "device_id": 113,
       "slug": "HELTEC_WIRELESS_TRACKER_V2",
-      "name": "Heltec Wireless Tracker V2"
+      "name": "Heltec Wireless Tracker V2",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -731,7 +746,8 @@
       "vendor_id": 0,
       "device_id": 122,
       "slug": "TBEAM_1_WATT",
-      "name": "LILYGO T-Beam 1W"
+      "name": "LILYGO T-Beam 1W",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -743,7 +759,8 @@
       "vendor_id": 0,
       "device_id": 124,
       "slug": "TBEAM_BPF",
-      "name": "LILYGO T-Beam BPF"
+      "name": "LILYGO T-Beam BPF",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -767,7 +784,8 @@
       "vendor_id": 0,
       "device_id": 128,
       "slug": "MESH_TRACKER_X1",
-      "name": "Seeed SenseCAP Mesh-Tracker-X1"
+      "name": "Seeed SenseCAP Mesh-Tracker-X1",
+      "oem_fixed_gps": true
     },
     {
       "vendor_id": 0,
@@ -888,6 +906,48 @@
       "device_id": 148,
       "slug": "AXIOMETA_GENESIS_MINI",
       "name": "Axiometa Genesis Mini"
+    },
+    {
+      "vendor_id": 0,
+      "device_id": 149,
+      "slug": "MAKERFABS_NOMAD_TERMINAL",
+      "name": "MakerFabs Nomad Terminal"
+    },
+    {
+      "vendor_id": 0,
+      "device_id": 150,
+      "slug": "THINKNODE_MX",
+      "name": "Elecrow ThinkNode MX"
+    },
+    {
+      "vendor_id": 0,
+      "device_id": 151,
+      "slug": "NODARA",
+      "name": "Radioddity Nodara"
+    },
+    {
+      "vendor_id": 0,
+      "device_id": 152,
+      "slug": "HELTEC_MESH_POCKET_V2",
+      "name": "Heltec Magnetic Power Bank V2"
+    },
+    {
+      "vendor_id": 0,
+      "device_id": 153,
+      "slug": "MESHNOLOGY_W15",
+      "name": "Meshnology W15"
+    },
+    {
+      "vendor_id": 0,
+      "device_id": 154,
+      "slug": "M5STACK_SOLAR_NODE",
+      "name": "M5Stack SolarNode"
+    },
+    {
+      "vendor_id": 0,
+      "device_id": 254,
+      "slug": "VIRTUAL_NODE",
+      "name": "Virtual Node"
     }
   ]
 }

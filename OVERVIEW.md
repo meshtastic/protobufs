@@ -46,7 +46,7 @@ payload - imports the client layer. That includes `admin`, which is easy to miss
 administration means configuration travels over the mesh, so `AdminMessage` is an on-air
 payload rather than a phone-link one, and so are the `config`, `module_config` and
 `device_ui` types it carries. `DeviceMetadata` sits in `common.proto` because both layers
-need it and it depends on nothing but `Role`, and `NodeRemoteHardwarePin` sits in
+need it and it depends on nothing outside that file, and `NodeRemoteHardwarePin` sits in
 `module_config.proto` beside the pin type it wraps.
 
 The benefit is that a consumer decoding only mesh traffic - an MQTT bridge, a map backend,

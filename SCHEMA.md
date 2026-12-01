@@ -85,7 +85,7 @@ also imports the foundation files it needs, and those edges are elided to keep t
 readable: `admin` and `deviceonly` also import `wire` and `channel`, `deviceonly` also
 imports `common` and `telemetry`, `api` and `mqtt` also import `common`, `apponly` also
 imports `channel`, and `clientonly` also imports `wire`. `field_metadata` has no edge drawn
-at all: any file may import it to annotate a field, and four of them do. What the graph is
+at all: any file may import it to annotate a field, and ten of them do. What the graph is
 load-bearing for is the direction of every edge, which `schema_lint`'s `layering` rule
 enforces.
 
@@ -104,7 +104,8 @@ an on-air payload rather than a phone-link one. `config`, `module_config` and
 
 Two types sit where they do because of this rule. `DeviceMetadata` is in
 `common.proto` rather than `api.proto` because both layers need it - `admin` returns
-it over the air, the phone API reports it - and it references nothing but `Role`.
+it over the air, the phone API reports it - and it references nothing outside
+`common.proto`: `Role` and `DisplayInfo`.
 `NodeRemoteHardwarePin` is in `module_config.proto` next to the `RemoteHardwarePin`
 it wraps.
 
@@ -441,6 +442,8 @@ vendor under `registry/hardware/`, generated into `registry/generated/` (see
 `tools/README.md`). Firmware stores and sends only the number; clients bundle the
 registry and look names up locally. **Adding a board does not touch the schema.** An
 allocated id is permanent: CI rejects a change that removes one or changes its slug.
+A device entry also states `oem_fixed_gps` when its maker wired the GPS, which tells a
+client to hide the `diy_only` GPS pin fields for that board.
 
 **Every packed value fits two varint bytes.** A varint spends bit 7 of every byte on
 its continuation flag, so two bytes carry 14 value bits and top out at `0x3FFF`. Six
@@ -1338,9 +1341,10 @@ every bandwidth code, and rejects a slot outside its block, a permitted preset w
 slot, and any change to the set of region and bandwidth pairs that have none.
 
 `field_metadata.proto` carries what a client needs to present a field - label,
-description, unit, bounds, keywords, the firmware version a field arrived in or left in -
-as one `FieldOptions` extension, so adding an attribute is a schema change and no generator
-changes with it. `tools/protoc-gen-fieldmeta` emits the registry for TypeScript, Python, C,
+description, unit, bounds, keywords, the firmware version a field arrived in or left in,
+whether it holds a secret (`sensitive`) - as one `FieldOptions` extension, so adding an
+attribute is a schema change and no generator changes with it. `protoc-gen-fieldmeta`'s
+`attributes=` option emits a subset; firmware takes only `sensitive`. `tools/protoc-gen-fieldmeta` emits the registry for TypeScript, Python, C,
 Rust and Kotlin, `tools/protoc-gen-fieldmeta-swift` for Swift, and the KMP build handler
 wires it into that package; the `field-metadata` workflow checks them against each other.
 These values live only in descriptors: nothing encodes them, which is why `schema_lint`

@@ -448,6 +448,11 @@ message Data {
      * from every recipient.
      */
     BITFIELD_WANT_RESPONSE = 0x02;
+    /*
+     * The packet was sent by automation (a bot or scripted tool) rather than typed by a
+     * person. Set per packet by the client; self-reported, so treat it as advisory.
+     */
+    BITFIELD_IS_AUTOMATION = 0x04;
   }
 
   /*

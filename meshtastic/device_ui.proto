@@ -59,7 +59,7 @@ message DeviceUIConfig {
   /*
    * Screen/Settings unlock code
    */
-  uint32 pin_code = 5;
+  uint32 pin_code = 5 [(meshtastic.field_metadata) = {sensitive: true}];
 
   /*
    * Color theme

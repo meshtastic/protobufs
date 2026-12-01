@@ -2,5 +2,10 @@
 # Most enums here are small and benefit from int_size:8
 
 *DeviceMetadata.firmware_version max_size:18
+*DeviceMetadata.ble_address max_size:18 # "AA:BB:CC:DD:EE:FF" plus NUL
 *DeviceMetadata.capabilities int_size:8
 *DeviceMetadata.role int_size:8
+
+# Display panel dimensions, always < 65536.
+*DisplayInfo.width int_size:16
+*DisplayInfo.height int_size:16

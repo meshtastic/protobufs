@@ -23,7 +23,7 @@ enum Role {
    */
   CLIENT = 0 [(meshtastic.enum_value_metadata) = {
     label: "Client"
-    description: "App connected or stand alone messaging device."
+    description: "App connected or standalone messaging device."
   }];
 
   /*
@@ -76,8 +76,8 @@ enum RegionCode {
   REGION_CN = 4 [(meshtastic.enum_value_metadata) = {label: "China"}];
   /* Japan */
   REGION_JP = 5 [(meshtastic.enum_value_metadata) = {label: "Japan"}];
-  /* Australia / New Zealand (915-928 MHz) */
-  REGION_ANZ = 6 [(meshtastic.enum_value_metadata) = {label: "Australia / New Zealand"}];
+  /* Australia / Brazil / New Zealand (915-928 MHz) */
+  REGION_ANZ = 6 [(meshtastic.enum_value_metadata) = {label: "Australia / Brazil / New Zealand"}];
   /* South Korea */
   REGION_KR = 7 [(meshtastic.enum_value_metadata) = {label: "Korea"}];
   /* Taiwan */
@@ -91,7 +91,7 @@ enum RegionCode {
   /* Thailand */
   REGION_TH = 12 [(meshtastic.enum_value_metadata) = {label: "Thailand"}];
   /* 2.4 GHz wide LoRa (worldwide) */
-  REGION_LORA_24 = 13 [(meshtastic.enum_value_metadata) = {label: "2.4 Ghz"}];
+  REGION_LORA_24 = 13 [(meshtastic.enum_value_metadata) = {label: "2.4 GHz"}];
   /* Malaysia 433 MHz band */
   REGION_MY_433 = 14 [(meshtastic.enum_value_metadata) = {label: "Malaysia 433MHz"}];
   /* Malaysia 919 MHz band */
@@ -533,4 +533,123 @@ message DeviceMetadata {
    * when CAPABILITY_HAS_WIFI and CAPABILITY_HAS_ETHERNET are both clear.
    */
   uint32 excluded_modules = 7;
+
+  /*
+   * Describes the device's screen when one is present; absent on display-less
+   * builds. Lets clients gate display-mirroring UI (see DisplayFrame) and
+   * adapt to the panel, e.g. expect slow refresh from EINK, or offer
+   * tap-to-touch when has_touch is set.
+   */
+  DisplayInfo display = 8;
+
+  /*
+   * The address this node's BLE radio advertises and accepts connections on, as
+   * colon-separated uppercase hex, most significant byte first ("AA:BB:CC:DD:EE:FF").
+   * Read from the BLE stack, so it is the address phones and other centrals see.
+   * On ESP32, Bluetooth uses its own MAC derived from the base MAC, so it can differ
+   * from the Wi-Fi and Ethernet addresses. Reported while Bluetooth is disabled in
+   * config whenever the hardware address is known. Empty when the device has no BLE
+   * radio or the address cannot be determined.
+   */
+  string ble_address = 9;
+
+  /*
+   * nRF52 bootloader version, packed as major << 16 | minor << 8 | patch, as the
+   * bootloader hands it to the application at boot. Meshtastic nRF52 Bootloader
+   * releases before 2.6.0 report 0.9.2, the same as stock Adafruit 0.9.2. 0 means
+   * not reported: a non-nRF52 device, or firmware that predates this field.
+   */
+  uint32 bootloader_version = 10;
+}
+
+/*
+ * Static description of a device's display, sent inside DeviceMetadata
+ * during the connection handshake.
+ */
+message DisplayInfo {
+  /*
+   * Pixel encodings of a framebuffer, as DisplayFrame streams it.
+   */
+  enum Format {
+    /*
+     * Default; should not be sent.
+     */
+    FORMAT_UNSPECIFIED = 0;
+
+    /*
+     * 1 bit per pixel, vertical LSB-first pages (SSD1306/OLEDDisplay layout):
+     * byte index = x + (y / 8) * width, bit index = y % 8.
+     */
+    MONO_VLSB = 1;
+
+    /*
+     * 16 bits per pixel, RGB565 in little-endian byte order, rows tightly
+     * packed. Used with the partial-update rect fields: data covers only
+     * the rectangle. Streamed by LVGL-based color UIs.
+     */
+    RGB565 = 2;
+  }
+
+  /*
+   * Physical panel technology, as a hint for client rendering and refresh
+   * expectations.
+   */
+  enum PanelClass {
+    /*
+     * Unknown, or selected at runtime (e.g. a native build's configured panel).
+     */
+    PANEL_CLASS_UNSPECIFIED = 0;
+
+    /*
+     * Monochrome OLED (SSD1306/SH1106 family).
+     */
+    OLED = 1;
+
+    /*
+     * Monochrome LCD (ST7567 family).
+     */
+    LCD = 2;
+
+    /*
+     * Color TFT.
+     */
+    TFT = 3;
+
+    /*
+     * E-ink panel: refresh is slow and full-screen; clients should prefer
+     * one-shot frame requests over continuous mirroring.
+     */
+    EINK = 4;
+
+    /*
+     * LED matrix (HUB75).
+     */
+    HUB75 = 5;
+  }
+
+  /*
+   * Display width in pixels.
+   */
+  uint32 width = 1;
+
+  /*
+   * Display height in pixels.
+   */
+  uint32 height = 2;
+
+  /*
+   * Pixel encoding that DisplayFrame streams from this device will use.
+   */
+  Format format = 3;
+
+  /*
+   * Physical panel technology.
+   */
+  PanelClass panel_class = 4;
+
+  /*
+   * True when the panel accepts touch input; clients may map taps on a
+   * mirrored frame to AdminMessage.send_input_event touch coordinates.
+   */
+  bool has_touch = 5;
 }

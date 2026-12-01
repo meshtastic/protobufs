@@ -49,6 +49,13 @@ message HwDevice {
    * changes once allocated.
    */
   string slug = 4;
+
+  /*
+   * The maker wired the board's GPS, so the GPS pin fields marked diy_only in
+   * PositionConfig do not apply. Apps hide those fields on these boards and keep them
+   * on any other or unknown board.
+   */
+  bool oem_fixed_gps = 5;
 }
 
 /*
