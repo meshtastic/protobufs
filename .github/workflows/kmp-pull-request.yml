@@ -34,37 +34,39 @@ jobs:
     needs: changes
     # Build unless the filter positively said no, so a failed filter never passes as a skip.
     if: ${{ always() && needs.changes.outputs.kmp != 'false' }}
-    runs-on: ubuntu-latest
+    # macOS, because the Toolchain builds Apple targets only on a Mac: on Linux `./kotlin build`
+    # skips them, and the ABI check would report their API as removed.
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: packages/kmp
+    env:
+      KOTLIN_CLI_NO_WELCOME_BANNER: 1
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
+      # The ./kotlin wrapper provisions the Toolchain and its own JDK, so there is no setup-java step.
+      - name: Point the toolchain caches at one directory
+        run: |
+          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
+          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          # Drop the action's default `tools` package. SDK Tools is obsolete and is no
-          # longer served reliably, so sdkmanager intermittently fails the job with
-          # "Failed to find package 'tools'" before Gradle ever runs.
-          packages: platform-tools
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      - name: Cache Konan (Kotlin/Native toolchain)
+      - name: Cache the Kotlin Toolchain and dependencies
         uses: actions/cache@v6
         with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('packages/kmp/build.gradle.kts', 'packages/kmp/gradle/wrapper/gradle-wrapper.properties') }}
+          path: ~/kotlin-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('packages/kmp/kotlin', 'packages/kmp/project.yaml', 'packages/kmp/*/module.yaml', 'packages/kmp/plugins/*/module.yaml') }}
           restore-keys: |
-            konan-${{ runner.os }}-
+            kotlin-${{ runner.os }}-
 
       - name: Build KMP package
-        run: packages/kmp/gradlew --no-daemon -p packages/kmp build -PVERSION_NAME=0.0.0-pr
+        run: ./kotlin build
+
+      # Fails only when the baseline has a declaration the build no longer does, so a proto PR that adds a
+      # field needs no Mac to refresh the dump; a removed, renamed or retyped field fails.
+      - name: API compatibility check
+        run: |
+          ./kotlin run -m abitool -- compat "$PWD/build" api protobufs
+          ./kotlin run -m abitool -- compat "$PWD/build" api serialization
