@@ -25,7 +25,7 @@ message DeviceConfig {
      */
     ALL = 0 [(meshtastic.enum_value_metadata) = {
       label: "All"
-      description: "Rebroadcast any observed message, if it was on our private channel or from another channel with the same lora params."
+      description: "Rebroadcast any observed message, if it was on our private channel or from another channel with the same LoRa settings."
     }];
 
     /*
@@ -38,20 +38,20 @@ message DeviceConfig {
 
     /*
      * Ignores observed messages from foreign meshes that are open or those which it cannot decrypt.
-     * Only rebroadcasts message on the nodes local primary / secondary channels.
+     * Only rebroadcasts messages on the node's local primary / secondary channels.
      */
     LOCAL_ONLY = 2 [(meshtastic.enum_value_metadata) = {
       label: "Local Only"
-      description: "Ignores observed messages from foreign meshes that are open or those which it cannot decrypt. Only rebroadcasts message on the nodes local primary / secondary channels."
+      description: "Ignores observed messages from foreign meshes that are open or those which it cannot decrypt. Only rebroadcasts messages on the node's local primary / secondary channels."
     }];
 
     /*
      * Ignores observed messages from foreign meshes like LOCAL_ONLY,
-     * but takes it step further by also ignoring messages from nodenums not in the node's known list (NodeDB)
+     * but takes it a step further by also ignoring messages from nodenums not in the node's known list (NodeDB)
      */
     KNOWN_ONLY = 3 [(meshtastic.enum_value_metadata) = {
       label: "Known Only"
-      description: "Ignores observed messages from foreign meshes like Local Only, but takes it step further by also ignoring messages from nodes not already in the node's known list."
+      description: "Ignores observed messages from foreign meshes like Local Only, but takes it a step further by also ignoring messages from nodes not already in the node's known list."
     }];
 
     /*
@@ -63,12 +63,15 @@ message DeviceConfig {
     }];
 
     /*
-     * Ignores packets from non-standard portnums such as: TAK, PaxCounter, etc.
-     * Only rebroadcasts packets with standard portnums: NodeInfo, Text, Position, Telemetry, and Routing.
+     * Ignores packets on non-core portnums, such as PAX Counter and ATAK, and does not rebroadcast them.
+     * The core portnums are exactly TEXT_MESSAGE_APP, POSITION_APP, NODEINFO_APP, ROUTING_APP, ADMIN_APP,
+     * WAYPOINT_APP, ALERT_APP, KEY_VERIFICATION_APP, PAGING_APP, NODE_DISCOVERY_APP, STORE_FORWARD_APP and
+     * TELEMETRY_APP. Only a packet this node can decode has a portnum to check: a PKI direct message, or a
+     * frame on a channel it holds no key for, is relayed as is.
      */
     CORE_PORTNUMS_ONLY = 5 [(meshtastic.enum_value_metadata) = {
       label: "Core Portnums Only"
-      description: "Only rebroadcasts packets from the core portnums: NodeInfo, Text, Position, Telemetry, and Routing."
+      description: "Ignores packets on non-core portnums such as PAX Counter and ATAK, and does not rebroadcast them. Core portnums are Text, Position, NodeInfo, Routing, Admin, Waypoint, Alert, Key Verification, Paging, Node Discovery, Store and Forward and Telemetry."
     }];
   }
 
@@ -146,6 +149,7 @@ message DeviceConfig {
     label: "Node Info Broadcast Interval"
     description: "How often node information is sent. Defaults to 10800 seconds, at least 3600."
     unit: "s"
+    min_value: 3600
   }];
 
   /*
@@ -166,8 +170,8 @@ message DeviceConfig {
     }];
     /* Disable the default blinking LED (LED_PIN) behaviour */
     DEVICE_LED_HEARTBEAT_DISABLED = 0x04 [(meshtastic.enum_value_metadata) = {
-      label: "LED Heartbeat"
-      description: "Controls the blinking LED on the device.  For most devices this will control one of the up to 4 LEDS, the charger and GPS LEDs are not controllable."
+      label: "Disable LED Heartbeat"
+      description: "Turns off the blinking LED on the device. On most devices this is one of up to 4 LEDs; the charger and GPS LEDs are not controllable."
     }];
     /* Turn client auto-mute off: a CLIENT keeps relaying broadcasts however many routers it hears */
     DEVICE_AUTO_MUTE_DISABLED = 0x08 [(meshtastic.enum_value_metadata) = {
@@ -459,7 +463,7 @@ message PositionConfig {
    * (Re)define PIN_GPS_EN for your board.
    */
   uint32 gps_en_gpio = 10 [(meshtastic.field_metadata) = {
-    label: "GPS EN GPIO"
+    label: "GPS Enable GPIO"
     description: "GPIO pin for GPS enable"
     diy_only: true
   }];
@@ -476,13 +480,13 @@ message PositionConfig {
  */
 message PowerConfig {
   /*
-   * Description: Will sleep everything as much as possible, for the tracker and sensor role this will also include the lora radio.
+   * Description: Will sleep everything as much as possible, for the Tracker and Sensor roles this also includes the LoRa radio.
    * Don't use this setting if you want to use your device with the phone apps or are using a device without a user button.
    * Technical Details: Works for ESP32 devices and NRF52 devices in the Sensor or Tracker roles
    */
   bool is_power_saving = 1 [(meshtastic.field_metadata) = {
     label: "Power Saving"
-    description: "Will sleep everything as much as possible, for the tracker and sensor role this will also include the lora radio. Don't use this setting if you want to use your device with the phone apps or are using a device without a user button."
+    description: "Will sleep everything as much as possible, for the Tracker and Sensor roles this also includes the LoRa radio. Don't use this setting if you want to use your device with the phone apps or are using a device without a user button."
   }];
 
   /*
@@ -490,7 +494,7 @@ message PowerConfig {
    */
   uint32 on_battery_shutdown_after_secs = 2 [(meshtastic.field_metadata) = {
     label: "Shutdown on Power Loss"
-    description: "How long after external power is removed before the device powers off. Zero to disable."
+    description: "How long after external power is removed before the device powers off. Zero to disable; values under 30 seconds are raised to 30."
     unit: "s"
   }];
 
@@ -506,7 +510,10 @@ message PowerConfig {
    *  Description: The number of seconds for to wait before turning off BLE in No Bluetooth states
    *  Technical Details: ESP32 Only 0 for default of 1 minute
    */
-  uint32 wait_bluetooth_secs = 4 [(meshtastic.field_metadata) = {label: "Wait for Bluetooth Duration"}];
+  uint32 wait_bluetooth_secs = 4 [(meshtastic.field_metadata) = {
+    label: "Wait for Bluetooth Duration"
+    unit: "s"
+  }];
 
   /*
    * Super Deep Sleep Seconds
@@ -514,7 +521,11 @@ message PowerConfig {
    * for this value or until a button press. 0 for the default: until a button press (one day on
    * infrastructure). One sleep lasts at most about 24.8 days.
    */
-  uint32 sds_secs = 5;
+  uint32 sds_secs = 5 [(meshtastic.field_metadata) = {
+    label: "Super Deep Sleep Duration"
+    description: "How long the radio stays in super deep sleep before waking, unless the button is pressed. Zero leaves the firmware default of one year."
+    unit: "s"
+  }];
 
   /*
    * Description: In light sleep the CPU is suspended, LoRa radio is on, BLE is off an GPS is on
@@ -526,12 +537,19 @@ message PowerConfig {
    * Description: While in light sleep when we receive packets on the LoRa radio we will wake and handle them and stay awake in no BLE mode for this value
    * Technical Details: ESP32 Only 0 for default of 10 seconds
    */
-  uint32 min_wake_secs = 7;
+  uint32 min_wake_secs = 7 [(meshtastic.field_metadata) = {
+    label: "Minimum Wake Time"
+    description: "How long the radio stays awake after handling a packet received during light sleep. Zero leaves the firmware default of ten seconds."
+    unit: "s"
+  }];
 
   /*
    * I2C address of INA_2XX to use for reading device battery voltage
    */
-  uint32 device_battery_ina_address = 8;
+  uint32 device_battery_ina_address = 8 [(meshtastic.field_metadata) = {
+    label: "Battery INA_2XX I2C Address"
+    description: "I2C address of the INA_2XX sensor used to read battery voltage."
+  }];
 
   /*
    * If non-zero, we want powermon log outputs, with the particular sources enabled:
@@ -589,12 +607,12 @@ message NetworkConfig {
     /* Enable WiFi, which disables Bluetooth */
     NETWORK_WIFI = 0x01 [(meshtastic.enum_value_metadata) = {
       label: "WiFi Enabled"
-      description: "Enabling WiFi will disable the bluetooth connection to the app."
+      description: "Enabling WiFi will disable the Bluetooth connection to the app."
     }];
     /* Enable Ethernet */
     NETWORK_ETH = 0x02 [(meshtastic.enum_value_metadata) = {
       label: "Ethernet Enabled"
-      description: "Enabling Ethernet will disable the bluetooth connection to the app."
+      description: "On ESP32 boards, enabling Ethernet will disable the Bluetooth connection to the app."
     }];
     /* Enable IPv6 support */
     NETWORK_IPV6 = 0x04 [(meshtastic.enum_value_metadata) = {since_firmware: "2.7.16"}];
@@ -620,6 +638,7 @@ message NetworkConfig {
   string wifi_psk = 3 [(meshtastic.field_metadata) = {
     label: "Password"
     description: "WiFi password for authentication"
+    sensitive: true
   }];
 
   /*
@@ -686,27 +705,27 @@ message DisplayConfig {
     /*
      * Default / Autodetect
      */
-    OLED_SSD1306 = 1 [(meshtastic.enum_value_metadata) = {label: "SSD 1306"}];
+    OLED_SSD1306 = 1 [(meshtastic.enum_value_metadata) = {label: "SSD1306"}];
 
     /*
      * Default / Autodetect
      */
-    OLED_SH1106 = 2 [(meshtastic.enum_value_metadata) = {label: "SH 1106"}];
+    OLED_SH1106 = 2 [(meshtastic.enum_value_metadata) = {label: "SH1106"}];
 
     /*
      * Can not be auto detected but set by proto. Used for 128x64 screens
      */
-    OLED_SH1107 = 3 [(meshtastic.enum_value_metadata) = {label: "SH 1107"}];
+    OLED_SH1107 = 3 [(meshtastic.enum_value_metadata) = {label: "SH1107"}];
 
     /*
      * Can not be auto detected but set by proto. Used for 128x128 screens
      */
-    OLED_SH1107_128_128 = 4 [(meshtastic.enum_value_metadata) = {label: "SH 1107 128x128"}];
+    OLED_SH1107_128_128 = 4 [(meshtastic.enum_value_metadata) = {label: "SH1107 128x128"}];
 
     /*
      * Can not be auto detected but set by proto. Used for 64x128 rotated screens
      */
-    OLED_SH1107_ROTATED = 5 [(meshtastic.enum_value_metadata) = {label: "SH 1107 Rotated"}];
+    OLED_SH1107_ROTATED = 5 [(meshtastic.enum_value_metadata) = {label: "SH1107 Rotated"}];
   }
 
   /*
@@ -757,9 +776,17 @@ message DisplayConfig {
       since_firmware: "2.5.22"
     }];
     /* Show node names in long format rather than short */
-    DISPLAY_USE_LONG_NODE_NAME = 0x10 [(meshtastic.enum_value_metadata) = {since_firmware: "2.7.13"}];
+    DISPLAY_USE_LONG_NODE_NAME = 0x10 [(meshtastic.enum_value_metadata) = {
+      label: "Long Node Names"
+      description: "Show full node names on the device screen instead of short names."
+      since_firmware: "2.7.13"
+    }];
     /* Draw message bubbles on screen */
-    DISPLAY_ENABLE_MESSAGE_BUBBLES = 0x20 [(meshtastic.enum_value_metadata) = {since_firmware: "2.7.19"}];
+    DISPLAY_ENABLE_MESSAGE_BUBBLES = 0x20 [(meshtastic.enum_value_metadata) = {
+      label: "Message Bubbles"
+      description: "Draw messages on the device screen as bubbles."
+      since_firmware: "2.7.19"
+    }];
     /*
      * Show lengths, speeds and temperatures on this node's own screen in imperial
      * units. Display only: over the air and to clients every value is SI, and an app
@@ -768,6 +795,16 @@ message DisplayConfig {
     DISPLAY_IMPERIAL_UNITS = 0x40 [(meshtastic.enum_value_metadata) = {
       label: "Display Units"
       description: "Units shown on the device screen."
+    }];
+    /* Replace the bearings and distance screen with the radar minimap */
+    DISPLAY_BEARINGS_VIEW_RADAR = 0x80 [(meshtastic.enum_value_metadata) = {
+      label: "Radar View"
+      description: "Show nearby nodes on a radar minimap instead of the bearings and distance list."
+    }];
+    /* Plot only favorite nodes on the radar minimap */
+    DISPLAY_RADAR_FAVORITES_ONLY = 0x100 [(meshtastic.enum_value_metadata) = {
+      label: "Radar Favorites Only"
+      description: "Limit the radar minimap to favorite nodes."
     }];
   }
 
@@ -798,10 +835,10 @@ message DisplayConfig {
     /*
      * Same as TwoColor, but with inverted top bar. Not so good for Epaper displays
      */
-    INVERTED = 2 [(meshtastic.enum_value_metadata) = {label: "Inverted top bar for 2 Color display"}];
+    INVERTED = 2 [(meshtastic.enum_value_metadata) = {label: "Inverted top bar for 2 color displays"}];
 
     /*
-     * TFT Full Color Displays (not implemented yet)
+     * TFT Full Color Displays, which select the MUI
      */
     COLOR = 3 [(meshtastic.enum_value_metadata) = {label: "TFT Full Color Displays"}];
   }
@@ -817,42 +854,42 @@ message DisplayConfig {
     /*
      * The compass and the display are in the same orientation.
      */
-    DEGREES_0 = 0 [(meshtastic.enum_value_metadata) = {label: "0Â°"}];
+    DEGREES_0 = 0 [(meshtastic.enum_value_metadata) = {label: "0°"}];
 
     /*
      * Rotate the compass by 90 degrees.
      */
-    DEGREES_90 = 1 [(meshtastic.enum_value_metadata) = {label: "90Â°"}];
+    DEGREES_90 = 1 [(meshtastic.enum_value_metadata) = {label: "90°"}];
 
     /*
      * Rotate the compass by 180 degrees.
      */
-    DEGREES_180 = 2 [(meshtastic.enum_value_metadata) = {label: "180Â°"}];
+    DEGREES_180 = 2 [(meshtastic.enum_value_metadata) = {label: "180°"}];
 
     /*
      * Rotate the compass by 270 degrees.
      */
-    DEGREES_270 = 3 [(meshtastic.enum_value_metadata) = {label: "270Â°"}];
+    DEGREES_270 = 3 [(meshtastic.enum_value_metadata) = {label: "270°"}];
 
     /*
      * Don't rotate the compass, but invert the result.
      */
-    DEGREES_0_INVERTED = 4 [(meshtastic.enum_value_metadata) = {label: "0Â° Inverted"}];
+    DEGREES_0_INVERTED = 4 [(meshtastic.enum_value_metadata) = {label: "0° Inverted"}];
 
     /*
      * Rotate the compass by 90 degrees and invert.
      */
-    DEGREES_90_INVERTED = 5 [(meshtastic.enum_value_metadata) = {label: "90Â° Inverted"}];
+    DEGREES_90_INVERTED = 5 [(meshtastic.enum_value_metadata) = {label: "90° Inverted"}];
 
     /*
      * Rotate the compass by 180 degrees and invert.
      */
-    DEGREES_180_INVERTED = 6 [(meshtastic.enum_value_metadata) = {label: "180Â° Inverted"}];
+    DEGREES_180_INVERTED = 6 [(meshtastic.enum_value_metadata) = {label: "180° Inverted"}];
 
     /*
      * Rotate the compass by 270 degrees and invert.
      */
-    DEGREES_270_INVERTED = 7 [(meshtastic.enum_value_metadata) = {label: "270Â° Inverted"}];
+    DEGREES_270_INVERTED = 7 [(meshtastic.enum_value_metadata) = {label: "270° Inverted"}];
   }
 
   /*
@@ -886,6 +923,11 @@ message LoRaConfig {
      * FEM_LNA is not present on the device
      */
     NOT_PRESENT = 2;
+
+    /*
+     * FEM_LNA is present; the firmware switches it in or bypasses it from the measured noise floor
+     */
+    AUTO = 3;
   }
 
   /*
@@ -918,7 +960,7 @@ message LoRaConfig {
     /* Set RX boosted gain mode on SX126X-based radios */
     LORA_SX126X_RX_BOOSTED_GAIN = 0x08 [(meshtastic.enum_value_metadata) = {
       label: "RX Boosted Gain"
-      description: "Enable RX boosted gain mode on SX126X based radios"
+      description: "Enable RX boosted gain mode on SX126x-based radios."
     }];
     /* Disable the built-in PA fan driven by the pin defined in RF95_FAN_EN */
     LORA_PA_FAN_DISABLED = 0x10 [(meshtastic.enum_value_metadata) = {label: "PA Fan Disabled"}];
@@ -931,12 +973,20 @@ message LoRaConfig {
       description: "Ignore packets received over LoRa that travelled via MQTT anywhere on their path."
     }];
     /* Set the ok_to_mqtt bit on outgoing packets */
-    LORA_CONFIG_OK_TO_MQTT = 0x40 [(meshtastic.enum_value_metadata) = {label: "Ok to MQTT"}];
+    LORA_CONFIG_OK_TO_MQTT = 0x40 [(meshtastic.enum_value_metadata) = {label: "OK to MQTT"}];
     /*
      * Do not use radiolib to initialize the radio; listen for a serialHal
      * connection instead.
      */
     LORA_SERIAL_HAL_ONLY = 0x80;
+    /*
+     * Act as a transparent LoRa modem: run RadioLib on-device but do no encryption,
+     * decryption or mesh routing. The connected client sets the PHY settings via this
+     * LoRaConfig, supplies fully formed (already encrypted) frames to transmit verbatim,
+     * and receives every frame the radio hears delivered raw (never decrypted) back over
+     * the API.
+     */
+    LORA_TRANSPARENT_MODE = 0x100;
   }
 
   /*
@@ -981,7 +1031,8 @@ message LoRaConfig {
    * The denominator of the coding rate.
    * ie for 4/5, the value is 5. 4/8 the value is 8.
    *
-   * With LORA_USE_PRESET clear this is the coding rate, clamped to 5 through 8.
+   * With LORA_USE_PRESET clear this is the coding rate, 4 through 8; firmware replaces a value
+   * outside that range with 5.
    *
    * With LORA_USE_PRESET set, this raises the preset's coding rate when it is 5 through 8
    * and higher than the preset's own. A lower value, a value out of range, and 0 all leave
@@ -989,7 +1040,7 @@ message LoRaConfig {
    * Bandwidth and spread factor still come from the preset, and the coding rate travels in
    * the explicit LoRa header, so nodes on the same preset hear each other either way.
    *
-   * No bound is stated here because the valid set differs between the two cases: 5 through 8
+   * No bound is stated here because the valid set differs between the two cases: 4 through 8
    * with the preset off, and 0 plus anything above the preset's own coding rate up to 8 with
    * it on.
    */
@@ -1017,7 +1068,7 @@ message LoRaConfig {
   /*
    * Hop budget for packets this node originates: 0-15, the four bits of the v3
    * header's hop_limit. Default of 3.
-   * Attempting to set a value above 15 results in the default.
+   * Values above 15 are treated as 15.
    */
   uint32 hop_limit = 8 [(meshtastic.field_metadata) = {
     label: "Hop Limit"
@@ -1036,10 +1087,10 @@ message LoRaConfig {
   sint32 tx_power = 9 [(meshtastic.field_metadata) = {
     label: "Transmit Power"
     description: "Radio transmit power. Leave at zero to use the highest level legal for the region, which is what most radios should use."
-    keywords: "tx|power|dbm|output|gain"
+    keywords: "tx|power|dbm|output"
     unit: "dBm"
     min_value: 0
-    max_value: 30
+    max_value: 36
   }];
 
   /*
@@ -1058,7 +1109,7 @@ message LoRaConfig {
    */
   uint32 channel_num = 10 [(meshtastic.field_metadata) = {
     label: "Frequency Slot"
-    description: "Your nodeâ€™s operating frequency is calculated based on the region, modem preset, and this field. When 0, the slot is automatically calculated based on the primary channel name."
+    description: "Your node's operating frequency is calculated based on the region, modem preset, and this field. When 0, the region picks the slot, usually from the primary channel name."
   }];
 
   /*
@@ -1069,10 +1120,13 @@ message LoRaConfig {
    * enable HAM mode and turn off encryption.
    * Units are in Hz.
    */
-  uint32 override_frequency = 11 [(meshtastic.field_metadata) = {label: "Frequency Override"}];
+  uint32 override_frequency = 11 [(meshtastic.field_metadata) = {
+    label: "Frequency Override"
+    unit: "Hz"
+  }];
 
   /*
-   * Set where LORA FEM is enabled, disabled, or not present
+   * Set whether the LoRa FEM LNA is enabled, disabled, automatic, or not present
    */
   FEM_LNA_Mode fem_lna_mode = 12 [(meshtastic.field_metadata) = {since_firmware: "2.7.20"}];
 }
@@ -1082,12 +1136,12 @@ message BluetoothConfig {
     /*
      * Device generates a random PIN that will be shown on the screen of the device for pairing
      */
-    RANDOM_PIN = 0 [(meshtastic.enum_value_metadata) = {label: "Random Pin"}];
+    RANDOM_PIN = 0 [(meshtastic.enum_value_metadata) = {label: "Random PIN"}];
 
     /*
      * Device requires a specified fixed PIN for pairing
      */
-    FIXED_PIN = 1 [(meshtastic.enum_value_metadata) = {label: "Fixed Pin"}];
+    FIXED_PIN = 1 [(meshtastic.enum_value_metadata) = {label: "Fixed PIN"}];
 
     /*
      * Device requires no PIN for pairing
@@ -1117,39 +1171,43 @@ message BluetoothConfig {
   uint32 fixed_pin = 3 [(meshtastic.field_metadata) = {
     label: "Fixed Pin"
     description: "Fixed PIN for Bluetooth pairing. Used when pairing mode is set to fixed PIN"
+    sensitive: true
   }];
 }
 
 message SecurityConfig {
   /*
-   * Controls how the device authenticates remotely received mesh packets.
+   * Which received packets the device accepts. Signing does not depend on it: under either policy the device
+   * signs with XEdDSA its broadcasts, and NodeInfo and position even when unicast. Licensed (ham) mode has no
+   * PKI, so it also signs the unicasts PKI would cover; its acks carry an ack proof instead of a signature.
+   * There is no policy that turns signing off.
+   * Under either policy a packet whose signature is malformed or fails verification is dropped, and so is a
+   * signed NodeInfo whose public key is not the key that signed it or does not hash to the sender's node number.
+   * The AES-CCM tag on a channel frame does not stand in for a signature: it authenticates the frame to the
+   * channel, not to one sender.
    */
   enum PacketSignaturePolicy {
     /*
-     * Accept unsigned packets for maximum compatibility while still rejecting malformed or invalid signatures.
-     * This is the default, so a node that does not sign still relays signed packets.
+     * Unsigned packets are accepted, including from nodes that have signed before, but an unsigned NodeInfo
+     * does not change the name or role of a node that has signed before, so a node that stops signing can no
+     * longer change either. A signature from a node whose key is not yet known cannot be checked, and the
+     * packet is accepted as unsigned.
+     * This is the default.
      */
-    PACKET_SIGNATURE_POLICY_COMPATIBLE = 0 [(meshtastic.enum_value_metadata) = {
-      label: "Compatible - Accept Unsigned"
-      description: "Accept unsigned traffic for maximum compatibility. A signature that can be checked and is wrong still drops the packet."
+    PACKET_SIGNATURE_POLICY_BALANCED = 0 [(meshtastic.enum_value_metadata) = {
+      label: "Balanced - Sign, Accept Unsigned"
+      description: "Sign broadcasts, and accept unsigned packets. Apps show which packets were signed."
     }];
 
     /*
-     * Prefer authenticated packets while retaining compatibility with unsigned packets from nodes not known to sign.
-     * Rejects unsigned, signable broadcasts from nodes that have previously signed.
+     * Only packets with a verified signature, or PKI-encrypted packets, are accepted.
+     * Unsigned packets are dropped, except acks and other routing packets, which carry their own proof, and
+     * key verification messages, which the users' security number authenticates.
+     * A signature from a node whose key is not yet known cannot be checked, and the packet is dropped.
      */
-    PACKET_SIGNATURE_POLICY_BALANCED = 1 [(meshtastic.enum_value_metadata) = {
-      label: "Balanced - Prefer Authenticated"
-      description: "Prefer authenticated packets, but still accept unsigned traffic from nodes not known to sign."
-    }];
-
-    /*
-     * Accept only packets authenticated by a verified XEdDSA signature or successful PKI decryption.
-     * Unsigned, malformed, invalid, or unverifiable packets are ignored.
-     */
-    PACKET_SIGNATURE_POLICY_STRICT = 2 [(meshtastic.enum_value_metadata) = {
-      label: "Strict - Require Authentication"
-      description: "Accept only packets with a verified signature or successful PKI decryption. Packets from older nodes may be ignored."
+    PACKET_SIGNATURE_POLICY_STRICT = 1 [(meshtastic.enum_value_metadata) = {
+      label: "Strict - Require Signatures"
+      description: "Sign broadcasts, and drop unsigned packets. PKI direct messages, acks and key verification are exempt."
     }];
   }
 
@@ -1170,6 +1228,7 @@ message SecurityConfig {
   bytes private_key = 2 [(meshtastic.field_metadata) = {
     label: "Private Key"
     description: "Used to create a shared key with a remote device"
+    sensitive: true
   }];
 
   /*
@@ -1177,7 +1236,7 @@ message SecurityConfig {
    */
   repeated bytes admin_key = 3 [(meshtastic.field_metadata) = {
     label: "Admin Key"
-    description: "The public key authorized to send admin messages to this node"
+    description: "Public keys (up to three) authorized to send admin messages to this node."
   }];
 
   /*
@@ -1189,7 +1248,7 @@ message SecurityConfig {
     /* The device is managed by a mesh administrator via admin messages */
     SECURITY_IS_MANAGED = 0x01 [(meshtastic.enum_value_metadata) = {
       label: "Managed Device"
-      description: "Device is managed by a mesh administrator, the user is unable to access any of the device settings."
+      description: "Settings are changed by a mesh administrator using an admin key, not from the local app. Needs at least one admin key."
     }];
     /* Serial console over the Stream API */
     SECURITY_SERIAL_ENABLED = 0x02 [(meshtastic.enum_value_metadata) = {
@@ -1212,7 +1271,8 @@ message SecurityConfig {
   uint32 flags = 4;
 
   /*
-   * Determines the packet signature policy applied to remotely received mesh packets.
+   * Which received packets this device accepts. It signs what it sends under either policy; see
+   * PacketSignaturePolicy.
    */
   PacketSignaturePolicy packet_signature_policy = 5 [(meshtastic.field_metadata) = {since_firmware: "2.8.0"}];
 
@@ -1263,7 +1323,7 @@ message SecurityConfig {
    * so nothing indexes one list into the other. A security set carrying no group key keeps
    * the stored ones; a group set drops the key of a group it removes.
    */
-  repeated bytes group_private_key = 8;
+  repeated bytes group_private_key = 8 [(meshtastic.field_metadata) = {sensitive: true}];
 }
 
 /*

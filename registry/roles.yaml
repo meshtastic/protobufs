@@ -4,11 +4,11 @@
 # it takes that configuration; defaults left out leave the device's value alone. No two rows
 # share a role, switches and TAK flags, and every role has a row without switches. Any
 # change to this file raises revision; tools/gen_registry.py --check enforces it.
-revision: 3
+revision: 4
 roles:
   - role: "CLIENT"
     label: "Client"
-    description: "App connected or stand alone messaging device."
+    description: "App connected or standalone messaging device."
   - role: "ROUTER"
     label: "Router"
     description: "Infrastructure node on a tower or mountain top. Needs exceptional coverage."
@@ -21,7 +21,7 @@ roles:
 presets:
   - name: "CLIENT"
     label: "Client"
-    description: "App connected or stand alone messaging device."
+    description: "App connected or standalone messaging device."
     role: "CLIENT"
   - name: "CLIENT_QUIET"
     label: "Client (quiet)"

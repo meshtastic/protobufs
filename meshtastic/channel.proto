@@ -49,7 +49,7 @@ message ChannelSettings {
    * `2` through 10 = The default channel key, except with 1 through 9 added to the last byte.
    * Shown to user as simple1 through 10
    */
-  bytes psk = 1;
+  bytes psk = 1 [(meshtastic.field_metadata) = {sensitive: true}];
 
   /*
    * A short name for end users to call the channel by, packed into the sharing URL.

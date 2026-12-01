@@ -32,17 +32,20 @@ message MQTTConfig {
       description: "Enable MQTT gateway"
     }];
     /*
-     * Send encrypted rather than decrypted packets, on any server. Decrypted packets
-     * suit external systems consuming meshtastic traffic.
+     * Send encrypted rather than decrypted packets, on any server. When clear, packets on
+     * channels with CHANNEL_UPLINK are published decrypted, and decrypted packets from the
+     * broker are accepted on channels with CHANNEL_DOWNLINK without channel authentication.
+     * This trusts the broker, and anyone who can publish to it, as much as the channel's own
+     * members. Decrypted packets suit external systems consuming meshtastic traffic.
      */
     MQTT_ENCRYPTION = 0x02 [(meshtastic.enum_value_metadata) = {
       label: "Encryption Enabled"
-      description: "Send encrypted packets to MQTT"
+      description: "Send encrypted packets to MQTT. When off, the broker and anyone who can publish to it are trusted like channel members."
     }];
     /* Establish the connection using TLS */
     MQTT_TLS = 0x04 [(meshtastic.enum_value_metadata) = {
       label: "TLS Enabled"
-      description: "TLS is required for the public Meshtastic MQTT server."
+      description: "Connect to the MQTT server over TLS."
     }];
     /* Proxy messages via the connected phone or client instead of connecting directly */
     MQTT_PROXY_TO_CLIENT = 0x08 [(meshtastic.enum_value_metadata) = {
@@ -86,6 +89,7 @@ message MQTTConfig {
   string password = 4 [(meshtastic.field_metadata) = {
     label: "Password"
     description: "MQTT password"
+    sensitive: true
   }];
 
   /*
@@ -112,8 +116,9 @@ message MapReportSettings {
    */
   uint32 publish_interval_secs = 1 [(meshtastic.field_metadata) = {
     label: "Map Publish Interval"
-    description: "How often a map report is published."
+    description: "How often a map report is published. Minimum 1 hour."
     unit: "s"
+    min_value: 3600
   }];
 
   /*
@@ -126,8 +131,8 @@ message MapReportSettings {
    * Whether we have opted-in to report our location to the map
    */
   bool should_report_location = 3 [(meshtastic.field_metadata) = {
-    label: "Report Location"
-    description: "I have read and understand the above. I voluntarily consent to the unencrypted transmission of my node data via MQTT."
+    label: "Share on Map"
+    description: "Consent to publish this node's details and approximate location unencrypted to the MQTT map. No map report is sent without it."
     since_firmware: "2.6.8"
   }];
 }
@@ -231,8 +236,8 @@ message DetectionSensorConfig {
      * pull-up resistors on that pin.
      */
     DETECTION_USE_PULLUP = 0x04 [(meshtastic.enum_value_metadata) = {
-      label: "Uses pullup resistor"
-      description: "Whether or not use INPUT_PULLUP mode for GPIO pin. Only applicable if the board uses pull-up resistors on the pin"
+      label: "Use Internal Pull-up"
+      description: "Enable the internal pull-up resistor on the monitor pin."
     }];
   }
 
@@ -260,7 +265,7 @@ message DetectionSensorConfig {
   uint32 state_broadcast_secs = 3 [(meshtastic.field_metadata) = {
     label: "State Broadcast Interval"
     unit: "s"
-    description: "How often to send the detection sensor state to the mesh, whether or not anything was detected."
+    description: "How often to send the detection sensor state to the mesh, whether or not anything was detected. 0 sends only on detection."
   }];
 
   /*
@@ -278,14 +283,14 @@ message DetectionSensorConfig {
    */
   uint32 monitor_pin = 5 [(meshtastic.field_metadata) = {
     label: "GPIO Pin to monitor"
-    description: "GPIO pin watched for state changes."
+    description: "GPIO pin watched for state changes. 0 disables the module."
   }];
 
   /*
    * The type of trigger event to be used
    */
   TriggerType detection_trigger_type = 6 [(meshtastic.field_metadata) = {
-    label: "TriggerType"
+    label: "Trigger Type"
     description: "Type of trigger event"
   }];
 }
@@ -313,7 +318,7 @@ message AudioConfig {
     /* 1200 bps */
     CODEC2_1200 = 6 [(meshtastic.enum_value_metadata) = {label: "1200 bps"}];
     /* 700C bps - replaces the withdrawn 700 and 700B modes */
-    CODEC2_700C = 7 [(meshtastic.enum_value_metadata) = {label: "700C bps"}];
+    CODEC2_700C = 7 [(meshtastic.enum_value_metadata) = {label: "700 bps (700C)"}];
     /* 450 bps - lowest rate, and the only one usable on slower modem presets */
     CODEC2_450 = 8 [(meshtastic.enum_value_metadata) = {label: "450 bps"}];
   }
@@ -331,7 +336,7 @@ message AudioConfig {
    */
   uint32 ptt_pin = 2 [(meshtastic.field_metadata) = {
     label: "PTT Pin"
-    description: "Push-to-talk GPIO pin number."
+    description: "Push-to-talk GPIO pin number. 0 uses GPIO 39."
   }];
 
   /*
@@ -345,22 +350,22 @@ message AudioConfig {
   /*
    * I2S Word Select
    */
-  uint32 i2s_ws = 4 [(meshtastic.field_metadata) = {label: "I2S WS"}];
+  uint32 i2s_ws = 4 [(meshtastic.field_metadata) = {label: "I2S Word Select Pin"}];
 
   /*
    * I2S Data IN
    */
-  uint32 i2s_sd = 5 [(meshtastic.field_metadata) = {label: "I2S SD"}];
+  uint32 i2s_sd = 5 [(meshtastic.field_metadata) = {label: "I2S Data In Pin"}];
 
   /*
    * I2S Data OUT
    */
-  uint32 i2s_din = 6 [(meshtastic.field_metadata) = {label: "I2S DIN"}];
+  uint32 i2s_din = 6 [(meshtastic.field_metadata) = {label: "I2S Data Out Pin"}];
 
   /*
    * I2S Clock
    */
-  uint32 i2s_sck = 7 [(meshtastic.field_metadata) = {label: "I2S SCK"}];
+  uint32 i2s_sck = 7 [(meshtastic.field_metadata) = {label: "I2S Clock Pin"}];
 }
 
 /*
@@ -372,7 +377,7 @@ message PaxcounterConfig {
    */
   bool enabled = 1 [(meshtastic.field_metadata) = {
     label: "PAX Counter Enabled"
-    description: "When enabled the PAX Counter module counts the number of people passing by using WiFi and Bluetooth. Both WiFI and Bluetooth must be disabled for PAX counter to work."
+    description: "When enabled, the PAX Counter module counts nearby WiFi and Bluetooth devices. Both WiFi and Bluetooth must be disabled for PAX counter to work."
   }];
 
   /*
@@ -382,7 +387,7 @@ message PaxcounterConfig {
   uint32 paxcounter_update_interval_secs = 2 [(meshtastic.field_metadata) = {
     label: "Update Interval"
     unit: "s"
-    description: "How often we can send a message to the mesh when people are detected."
+    description: "How often to send the device counts to the mesh."
   }];
 
   /*
@@ -440,6 +445,7 @@ message TrafficManagementConfig {
   uint32 rate_limit_max_packets = 3 [(meshtastic.field_metadata) = {
     label: "Rate Limit Max Packets"
     description: "The most packets one node may send per window."
+    max_value: 60
   }];
 
   /*
@@ -449,7 +455,8 @@ message TrafficManagementConfig {
    */
   uint32 unknown_packet_threshold = 4 [(meshtastic.field_metadata) = {
     label: "Unknown Packet Threshold"
-    description: "How many per window before the sender is dropped."
+    description: "Undecryptable packets one node may send in 5 minutes before it is dropped."
+    max_value: 60
   }];
 }
 
@@ -489,12 +496,14 @@ message SerialConfig {
     TEXTMSG = 3 [(meshtastic.enum_value_metadata) = {label: "Text Message"}];
     NMEA = 4 [(meshtastic.enum_value_metadata) = {label: "NMEA Positions"}];
     // NMEA messages specifically tailored for CalTopo
-    CALTOPO = 5 [(meshtastic.enum_value_metadata) = {label: "CALTOPO"}];
+    CALTOPO = 5 [(meshtastic.enum_value_metadata) = {label: "CalTopo"}];
     // Ecowitt WS85 weather station
     WS85 = 6;
     // Used to configure and view some parameters of MeshSolar.
     // https://heltec.org/project/meshsolar/
     MS_CONFIG = 7;
+    // Modbus-RTU master, polls an RS485 sensor and sends telemetry
+    MODBUS = 8;
   }
 
   /*
@@ -511,7 +520,7 @@ message SerialConfig {
     /* Echo received serial data back to the sender */
     SERIAL_ECHO = 0x02 [(meshtastic.enum_value_metadata) = {
       label: "Echo"
-      description: "If set, any packets you send will be echoed back to your device."
+      description: "If set, any packets you send will be echoed back over the serial port."
     }];
     /*
      * Override the platform's defacto Serial port instance and use the console
@@ -519,7 +528,10 @@ message SerialConfig {
      * NMEA / CalTopo, and may behave strangely or not at all in other modes.
      * Existing logging over the serial console is still present.
      */
-    SERIAL_OVERRIDE_CONSOLE_PORT = 0x04;
+    SERIAL_OVERRIDE_CONSOLE_PORT = 0x04 [(meshtastic.enum_value_metadata) = {
+      label: "Override Console Serial Port"
+      description: "Use the console serial port for the Serial module. Only works in output modes such as NMEA and CalTopo."
+    }];
   }
 
   /*
@@ -558,7 +570,7 @@ message SerialConfig {
   uint32 timeout_ms = 5 [(meshtastic.field_metadata) = {
     label: "Timeout"
     unit: "ms"
-    description: "The amount of time to wait before we consider your packet as done."
+    description: "How long to wait before treating received serial data as a complete packet. 0 uses 250 ms."
   }];
 
   /*
@@ -865,7 +877,7 @@ message CannedMessageConfig {
      * pins while rotating.
      */
     CANNEDMSG_ROTARY1 = 0x01 [(meshtastic.enum_value_metadata) = {
-      label: "Rotary 1"
+      label: "Rotary Encoder"
       description: "Enable rotary encoder"
     }];
     /*
@@ -873,7 +885,7 @@ message CannedMessageConfig {
      * buttons, using the a/b/press definitions from inputbroker.
      */
     CANNEDMSG_UPDOWN1 = 0x02 [(meshtastic.enum_value_metadata) = {
-      label: "Up Down 1"
+      label: "Up/Down/Select Input"
       description: "Enable up/down/select input"
     }];
     /*
@@ -912,7 +924,7 @@ message CannedMessageConfig {
    */
   uint32 inputbroker_pin_press = 4 [(meshtastic.field_metadata) = {
     label: "Press Pin"
-    description: "GPIO pin for rotary encoder Press port."
+    description: "GPIO pin for the encoder press button."
   }];
 
   /*
@@ -927,7 +939,7 @@ message CannedMessageConfig {
    * Generate input event on CCW of this kind.
    */
   InputBrokerEvent inputbroker_event_ccw = 6 [(meshtastic.field_metadata) = {
-    label: "Counter Clockwise Rotary Event"
+    label: "Counterclockwise Rotary Event"
     description: "Input event for counter-clockwise rotation"
   }];
 
@@ -1070,7 +1082,7 @@ message MeshBeaconConfig {
    */
   string broadcast_message = 2 [(meshtastic.field_metadata) = {
     label: "Message"
-    description: "Message for beacon broadcasts"
+    description: "Message for beacon broadcasts, up to 100 bytes."
   }];
 
   /*
@@ -1093,8 +1105,9 @@ message MeshBeaconConfig {
    */
   uint32 broadcast_interval_secs = 6 [(meshtastic.field_metadata) = {
     label: "Interval"
-    description: "How often a beacon is broadcast."
+    description: "How often a beacon is broadcast. Minimum 1 hour."
     unit: "s"
+    min_value: 3600
   }];
 
   /*

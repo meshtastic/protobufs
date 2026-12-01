@@ -19,6 +19,7 @@ devices:
   - id: 0x04
     slug: "TBEAM"
     name: "LILYGO T-Beam"
+    oem_fixed_gps: true
   - id: 0x05
     slug: "HELTEC_V2_0"
     name: "Heltec V2.0"
@@ -28,6 +29,7 @@ devices:
   - id: 0x07
     slug: "T_ECHO"
     name: "LILYGO T-Echo"
+    oem_fixed_gps: true
   - id: 0x08
     slug: "TLORA_V1_1P3"
     name: "TLORA_V1_1P3"
@@ -43,6 +45,7 @@ devices:
   - id: 0x0C
     slug: "LILYGO_TBEAM_S3_CORE"
     name: "LILYGO T-Beam Supreme"
+    oem_fixed_gps: true
   - id: 0x0D
     slug: "RAK11200"
     name: "RAK WisBlock 11200"
@@ -70,6 +73,7 @@ devices:
   - id: 0x15
     slug: "WIO_WM1110"
     name: "Seeed Wio WM1110 Tracker"
+    oem_fixed_gps: true
   - id: 0x16
     slug: "RAK2560"
     name: "RAK WisMesh Repeater"
@@ -94,6 +98,7 @@ devices:
   - id: 0x1D
     slug: "CANARYONE"
     name: "Canary One"
+    oem_fixed_gps: true
   - id: 0x1E
     slug: "RP2040_LORA"
     name: "RP2040 LoRa"
@@ -106,6 +111,7 @@ devices:
   - id: 0x21
     slug: "T_ECHO_PLUS"
     name: "LILYGO T-Echo Plus"
+    oem_fixed_gps: true
   - id: 0x22
     slug: "PPR"
     name: "PPR"
@@ -151,6 +157,7 @@ devices:
   - id: 0x30
     slug: "HELTEC_WIRELESS_TRACKER"
     name: "Heltec Wireless Tracker V1.1"
+    oem_fixed_gps: true
   - id: 0x31
     slug: "HELTEC_WIRELESS_PAPER"
     name: "Heltec Wireless Paper"
@@ -220,6 +227,7 @@ devices:
   - id: 0x47
     slug: "TRACKER_T1000_E"
     name: "Seeed SenseCAP T1000-E"
+    oem_fixed_gps: true
   - id: 0x48
     slug: "RAK3172"
     name: "RAK3172"
@@ -274,6 +282,7 @@ devices:
   - id: 0x59
     slug: "THINKNODE_M1"
     name: "ThinkNode M1"
+    oem_fixed_gps: true
   - id: 0x5A
     slug: "THINKNODE_M2"
     name: "ThinkNode M2"
@@ -304,24 +313,29 @@ devices:
   - id: 0x63
     slug: "SEEED_WIO_TRACKER_L1"
     name: "Seeed Wio Tracker L1"
+    oem_fixed_gps: true
   - id: 0x64
     slug: "SEEED_WIO_TRACKER_L1_EINK"
     name: "Seeed Wio Tracker L1 E-Ink"
+    oem_fixed_gps: true
   - id: 0x65
     slug: "MUZI_R1_NEO"
     name: "muzi R1 Neo"
   - id: 0x66
     slug: "T_DECK_PRO"
     name: "LILYGO T-Deck Pro"
+    oem_fixed_gps: true
   - id: 0x67
     slug: "T_LORA_PAGER"
     name: "LILYGO T-LoRa Pager"
+    oem_fixed_gps: true
   - id: 0x68
     slug: "M5STACK_RESERVED"
     name: "M5STACK_RESERVED"
   - id: 0x69
     slug: "WISMESH_TAG"
     name: "RAK WisMesh Tag"
+    oem_fixed_gps: true
   - id: 0x6A
     slug: "RAK3312"
     name: "RAK3312"
@@ -346,6 +360,7 @@ devices:
   - id: 0x71
     slug: "HELTEC_WIRELESS_TRACKER_V2"
     name: "Heltec Wireless Tracker V2"
+    oem_fixed_gps: true
   - id: 0x72
     slug: "T_WATCH_ULTRA"
     name: "T-Watch Ultra"
@@ -373,12 +388,14 @@ devices:
   - id: 0x7A
     slug: "TBEAM_1_WATT"
     name: "LILYGO T-Beam 1W"
+    oem_fixed_gps: true
   - id: 0x7B
     slug: "T5_S3_EPAPER_PRO"
     name: "T5_S3_EPAPER_PRO"
   - id: 0x7C
     slug: "TBEAM_BPF"
     name: "LILYGO T-Beam BPF"
+    oem_fixed_gps: true
   - id: 0x7D
     slug: "MINI_EPAPER_S3"
     name: "LILYGO Mini ePaper S3 E-Ink"
@@ -391,6 +408,7 @@ devices:
   - id: 0x80
     slug: "MESH_TRACKER_X1"
     name: "Seeed SenseCAP Mesh-Tracker-X1"
+    oem_fixed_gps: true
   - id: 0x81
     slug: "THINKNODE_M7"
     name: "THINKNODE_M7"
@@ -451,3 +469,24 @@ devices:
   - id: 0x94
     slug: "AXIOMETA_GENESIS_MINI"
     name: "Axiometa Genesis Mini"
+  - id: 0x95
+    slug: "MAKERFABS_NOMAD_TERMINAL"
+    name: "MakerFabs Nomad Terminal"
+  - id: 0x96
+    slug: "THINKNODE_MX"
+    name: "Elecrow ThinkNode MX"
+  - id: 0x97
+    slug: "NODARA"
+    name: "Radioddity Nodara"
+  - id: 0x98
+    slug: "HELTEC_MESH_POCKET_V2"
+    name: "Heltec Magnetic Power Bank V2"
+  - id: 0x99
+    slug: "MESHNOLOGY_W15"
+    name: "Meshnology W15"
+  - id: 0x9A
+    slug: "M5STACK_SOLAR_NODE"
+    name: "M5Stack SolarNode"
+  - id: 0xFE
+    slug: "VIRTUAL_NODE"
+    name: "Virtual Node"
