@@ -6,6 +6,7 @@ export * as Channel from "./lib/channel_pb.ts";
 export * as ClientOnly from "./lib/clientonly_pb.ts";
 export * as Config from "./lib/config_pb.ts";
 export * as ConnectionStatus from "./lib/connection_status_pb.ts";
+export * as Im4 from "./lib/im4_pb.ts";
 export * as LocalOnly from "./lib/localonly_pb.ts";
 export * as Mesh from "./lib/mesh_pb.ts";
 export * as MeshBeacon from "./lib/mesh_beacon_pb.ts";
