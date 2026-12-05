@@ -282,6 +282,12 @@ enum PortNum {
   LORA_OTA_APP = 79;
 
   /*
+   * im4 images.
+   * ENCODING: protobuf Im4
+   */
+  IM4_APP = 80;
+
+  /*
    * GroupAlarm integration
    * Used for transporting GroupAlarm-related messages between Meshtastic nodes
    * and companion applications/services.

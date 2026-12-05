@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package meshtastic;
+
+option csharp_namespace = "Meshtastic.Protobufs";
+option go_package = "github.com/meshtastic/go/generated";
+option java_outer_classname = "Im4Protos";
+option java_package = "org.meshtastic.proto";
+option swift_prefix = "";
+
+/*
+ * An im4 image: a compact vector drawing with optional raster layers.
+ * Sent as the Data.payload of IM4_APP. Replies use Data.reply_id.
+ * Senders set one image version. A decoder uses the newest version it
+ * supports and shows the image as unsupported if it supports none.
+ */
+message Im4 {
+  /*
+   * An im4 version 4 document. END (opcode 0) is optional when it would not
+   * fit in the byte holding the last bit of the last top-level command;
+   * encoders SHOULD then drop it and the all-zero byte it would occupy.
+   * A top-level command boundary with fewer than 4 bits left, all zero, is
+   * an implied END. No bytes may follow the document.
+   */
+  bytes v4 = 1;
+}
