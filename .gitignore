@@ -2,3 +2,15 @@
 
 # Generated protobuf files
 packages/ts/lib/
+packages/kmp/.gradle/
+packages/kmp/build/
+packages/kmp/serialization/build/
+packages/kmp/buildSrc/.gradle/
+packages/kmp/buildSrc/build/
+.bin/
+
+# Local build of the field-metadata protoc plugin
+tools/protoc-gen-fieldmeta/protoc-gen-fieldmeta
+
+# Local build of the Swift field-metadata protoc plugin
+tools/protoc-gen-fieldmeta-swift/.build/
