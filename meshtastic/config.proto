@@ -652,7 +652,12 @@ message Config {
      * Provide exactly 11 entries, for 100%, 90%, ... 0% in that order (full to empty).
      * If unset, or the count is not 11, the device's built-in curve is used.
      */
-    repeated uint32 ocv = 10;
+    repeated uint32 ocv = 10 [(meshtastic.field_metadata) = {
+      label: "Battery Voltage Curve"
+      description: "Per-cell battery voltages at 100%, 90%, and so on down to 0%, used to estimate the charge level. Leave empty for the board's built-in curve."
+      unit: "mV"
+      keywords: "ocv|open circuit voltage|battery|calibration|cell"
+    }];
 
     /*
      * If non-zero, we want powermon log outputs.  With the particular (bitfield) sources enabled.
