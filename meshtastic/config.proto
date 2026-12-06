@@ -647,8 +647,10 @@ message Config {
     }];
 
     /*
-     * Open circuit voltage array (in millivolts) for battery percentage estimation.
-     * Provide NUM_OCV_POINTS entries from full to empty. If unset, device defaults are used.
+     * Open circuit voltage curve for battery percentage estimation, in millivolts per cell.
+     * Firmware divides the measured pack voltage by the board's cell count before comparing.
+     * Provide exactly 11 entries, for 100%, 90%, ... 0% in that order (full to empty).
+     * If unset, or the count is not 11, the device's built-in curve is used.
      */
     repeated uint32 ocv = 10;
 
