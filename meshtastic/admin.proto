@@ -7,6 +7,7 @@ import "meshtastic/channel.proto";
 import "meshtastic/config.proto";
 import "meshtastic/connection_status.proto";
 import "meshtastic/device_ui.proto";
+import "meshtastic/field_metadata.proto";
 import "meshtastic/mesh.proto";
 import "meshtastic/module_config.proto";
 
@@ -157,6 +158,21 @@ message AdminMessage {
      * TODO: REPLACE
      */
     STATUSMESSAGE_CONFIG = 13;
+
+    /*
+     * Traffic management module config
+     */
+    TRAFFICMANAGEMENT_CONFIG = 14;
+
+    /*
+     * TAK module config
+     */
+    TAK_CONFIG = 15;
+
+    /*
+     * Mesh Beacon module config
+     */
+    MESHBEACON_CONFIG = 16;
   }
 
   enum BackupLocation {
@@ -443,6 +459,35 @@ message AdminMessage {
     uint32 toggle_muted_node = 49;
 
     /*
+     * Request a single frame of the device's display framebuffer.
+     * The frame is delivered to the local client as FromRadio.display_frame
+     * chunks (see DisplayFrame in mesh.proto). There is no AdminMessage
+     * response. With want_ack and a nonzero MeshPacket.id the device answers
+     * with a routing ACK, or a NAK: BAD_REQUEST before want_config_id,
+     * NOT_AUTHORIZED from a connection that has not passed client access
+     * control, NO_RESPONSE when every connection slot is in use. A build with
+     * encrypted storage drops an unauthorized request with no reply, so a
+     * client must also time out. Local connection only: a node
+     * receiving this over the mesh, or a build without mirroring, answers
+     * NOT_AUTHORIZED. During active mirroring it forces one frame on the next
+     * redraw even if the screen is unchanged.
+     */
+    bool get_display_frame_request = 50;
+
+    /*
+     * Enable (true) or disable (false) continuous mirroring of the device
+     * display. Unlike most bool verbs in this oneof, false is meaningful.
+     * While enabled, the device sends a DisplayFrame after each screen
+     * redraw that changed the framebuffer, as FromRadio.display_frame
+     * chunks; the first frame arrives immediately, except while display
+     * redaction is active and the panel is asleep, when it arrives once the
+     * panel wakes. Replies and the
+     * local-only rule are as for get_display_frame_request. Not persisted
+     * across reboot.
+     */
+    bool set_display_mirror = 51;
+
+    /*
      * Begins an edit transaction for config, module config, owner, and channel settings changes
      * This will delay the standard *implicit* save to the file system and subsequent reboot behavior until committed (commit_edit_settings)
      */
@@ -511,7 +556,152 @@ message AdminMessage {
      * Parameters and sensor configuration
      */
     SensorConfig sensor_config = 103;
+
+    /*
+     * Lockdown passphrase delivery / unlock / lock-now command for hardened
+     * firmware builds (see MESHTASTIC_LOCKDOWN). Used to provision the
+     * passphrase on first boot, unlock encrypted storage on subsequent
+     * reboots, re-verify on already-unlocked devices to authorize a new
+     * client connection, or immediately re-lock the device.
+     *
+     * Replaces the earlier scheme that repurposed SecurityConfig.private_key
+     * to carry passphrase bytes; that hack is retired.
+     */
+    LockdownAuth lockdown_auth = 104;
+
+    /*
+     * Play the ringtone currently configured for ExternalNotification
+     * once, so a client can preview a newly set ringtone or let the user
+     * locate the node. Ignored on builds without RTTTL support.
+     */
+    bool play_ringtone_request = 105;
   }
+}
+
+/*
+ * Lockdown passphrase delivery payload.
+ *
+ * One message handles three operations distinguished by content:
+ *   - Provision (first-time): passphrase set, lock_now=false. Firmware
+ *     generates DEK, wraps with passphrase-derived KEK, persists.
+ *   - Unlock: passphrase set, lock_now=false. Firmware verifies
+ *     passphrase against stored DEK, unlocks storage, authorizes the
+ *     connection that delivered this packet.
+ *   - Lock now: lock_now=true, passphrase ignored. Firmware revokes
+ *     all client auth and reboots into the locked state.
+ *
+ * Firmware decides between provision and unlock based on its own state
+ * (whether a DEK file already exists). Clients do not need to track
+ * which case applies.
+ */
+message LockdownAuth {
+  /*
+   * Passphrase bytes (1-32). Empty when lock_now is true.
+   * Capped to 32 to match the proto cap on related security fields.
+   */
+  bytes passphrase = 1 [(meshtastic.field_metadata) = {sensitive: true}];
+
+  /*
+   * Optional override of the boot-count token TTL granted on success.
+   * 0 = use firmware default (TOKEN_DEFAULT_BOOTS).
+   * On reboot the firmware decrements this; when it reaches 0 the
+   * device boots fully locked and requires a fresh passphrase.
+   *
+   * SECURITY: a non-zero count is what makes the device able to unlock
+   * itself after a reboot, and it pays for that with a stored key. The
+   * unlock token holds the data-encryption key wrapped under a key the
+   * firmware derives from device identifiers alone - no passphrase. So
+   * for as long as a token exists, anyone who can read the flash can
+   * recover the DEK without knowing the passphrase, and at-rest
+   * encryption protects the data only against a casual dump.
+   *
+   * This bounds exposure by reboot count; it does not eliminate it. 0 is
+   * the sentinel for TOKEN_DEFAULT_BOOTS, not a request for zero boots,
+   * so it selects a lenient default rather than the strictest setting;
+   * 1 is the lowest, granting a single unlocked boot. No value of this
+   * field requires a passphrase on every boot. Clients offering a
+   * default should send an explicit count and present it as a
+   * convenience trade-off.
+   */
+  uint32 boots_remaining = 2;
+
+  /*
+   * Optional wall-clock expiry for the unlock token, as absolute
+   * Unix-epoch seconds. 0 = no time limit (only the boot-count TTL
+   * applies). On boot, if the device RTC is set and now > this value,
+   * the token is treated as expired.
+   */
+  uint32 valid_until_epoch = 3;
+
+  /*
+   * If true, ignore passphrase fields, immediately revoke all
+   * connection-level admin authorization, and reboot the device into
+   * the locked state. Always honoured regardless of current lock state.
+   */
+  bool lock_now = 4;
+
+  /*
+   * Optional per-boot uptime cap on the unlocked session, in seconds.
+   * 0 = unlimited (token-only enforcement, suitable for unattended
+   * tower / infrastructure nodes).
+   *
+   * When non-zero, the firmware arms an uptime timer at unlock. On
+   * each expiry, while there is still boot-count budget, the firmware
+   * decrements the on-flash boot count in place, revokes per-
+   * connection admin auth (clients must re-authenticate to see
+   * content), re-engages the screen lock, and re-arms the timer
+   * without rebooting. Mesh routing keeps running across session
+   * boundaries; only when the boot-count budget reaches zero does
+   * the device hard-lock and reboot.
+   *
+   * Total exposure ceiling = ((resolved boot count) + 1) * max_session_seconds.
+   * The +1 accounts for the initial passphrase-unlocked session
+   * itself, since boots_remaining is the number of subsequent
+   * session rolls (each consuming one boot from the rollback ledger).
+   * The resolved boot count is the value the firmware writes into the
+   * token at unlock time: the client-supplied boots_remaining when
+   * non-zero, otherwise the firmware default (TOKEN_DEFAULT_BOOTS).
+   * Note that boots_remaining == 0 in this message means "use firmware
+   * default", NOT "zero boots" - a client computing the ceiling for
+   * display should mirror that resolution rather than multiplying the
+   * raw request value.
+   *
+   * The cap is persisted in the token, so it survives token-based
+   * auto-unlock across reboots. Explicit operator Lock Now still
+   * deletes the token and forces passphrase re-entry.
+   *
+   * Uses millis() (CPU uptime), not wall-clock time, so the cap is
+   * immune to GPS spoofing, RTC backup-battery removal, and Faraday
+   * cage isolation - none of those move the uptime counter. The only
+   * way to reset the session clock is a reboot, which costs a boot
+   * from the on-flash, HMAC-bound counter.
+   */
+  uint32 max_session_seconds = 5;
+
+  /*
+   * Disable lockdown mode. Requires a valid passphrase in the same
+   * message (the device must prove the operator owns it before
+   * reverting at-rest encryption). On success the firmware decrypts
+   * every stored config / channel / nodedb file back to plaintext,
+   * removes the wrapped DEK, unlock token, monotonic-counter, and
+   * backoff files, and reboots out of lockdown.
+   *
+   * This is the inverse of the provision/unlock path: it is how the
+   * client app's "lockdown mode" toggle returns a device to normal
+   * operation.
+   *
+   * NOT reversed by this operation: APPROTECT. Once the debug port
+   * lockout has been burned (on silicon where it is effective) it is
+   * permanent - disabling lockdown decrypts your data and removes the
+   * access gates, but the SWD/JTAG port stays locked for the life of
+   * the device (recoverable only via a full chip erase over a debug
+   * probe, which destroys all data). Clients should make this
+   * irreversibility clear at the moment lockdown is first enabled.
+   *
+   * When true the passphrase field is still required; boots_remaining,
+   * valid_until_epoch, max_session_seconds, and lock_now are ignored.
+   */
+  bool disable = 6;
 }
 
 /*
@@ -559,6 +749,12 @@ message HamParameters {
    * Optional short name of user
    */
   string short_name = 4;
+
+  /*
+   * Optional long name of user
+   * Appended to callsign
+   */
+  string long_name = 5;
 }
 
 /*
@@ -651,6 +847,31 @@ message SensorConfig {
    * SEN5X PM Sensor configuration
    */
   SEN5X_config sen5x_config = 2;
+
+  /*
+   * SCD30 CO2 Sensor configuration
+   */
+  SCD30_config scd30_config = 3;
+
+  /*
+   * SHTXX temperature and relative humidity sensor configuration
+   */
+  SHTXX_config shtxx_config = 4;
+
+  /*
+   * DS248X-800 temperature sensor configuration
+   */
+  DS248X_config ds248x_config = 5;
+
+  /*
+   * SEN6X PM/RHT/VOC/NOx/CO2/HCHO Sensor configuration
+   */
+  SEN6X_config sen6x_config = 6;
+
+  /*
+   * AS3935 lightning sensor configuration
+   */
+  AS3935_config as3935_config = 7;
 }
 
 message SCD4X_config {
@@ -700,4 +921,105 @@ message SEN5X_config {
    * One-shot mode (true for low power - one-shot mode, false for normal - continuous mode)
    */
   optional bool set_one_shot_mode = 2;
+
+  /*
+   * Trigger a fan cleaning cycle
+   */
+  optional bool start_fan_cleaning = 3;
+}
+
+message SEN6X_config {
+  /*
+   * Reference temperature in degC
+   */
+  optional float set_temperature = 1;
+
+  /*
+   * One-shot mode (true for low power - one-shot mode, false for normal - continuous mode)
+   */
+  optional bool set_one_shot_mode = 2;
+
+  /*
+   * Trigger a fan cleaning cycle
+   */
+  optional bool start_fan_cleaning = 3;
+
+  /*
+   * Set Automatic self-calibration enabled (CO2-capable variants only: SEN63C, SEN66, SEN69C)
+   */
+  optional bool set_asc = 4;
+
+  /*
+   * Recalibration target CO2 concentration in ppm (FRC only), CO2-capable variants only
+   */
+  optional uint32 set_target_co2_conc = 5;
+
+  /*
+   * Altitude of sensor in meters above sea level. 0 - 3000m (overrides ambient pressure), CO2-capable variants only
+   */
+  optional uint32 set_altitude = 6;
+
+  /*
+   * Sensor ambient pressure in Pa. 70000 - 120000 Pa (overrides altitude), CO2-capable variants only
+   */
+  optional uint32 set_ambient_pressure = 7;
+
+  /*
+   * Perform a factory reset of the CO2 sensor's calibration, CO2-capable variants only
+   */
+  optional bool factory_reset = 8;
+}
+
+message SCD30_config {
+  /*
+   * Set Automatic self-calibration enabled
+   */
+  optional bool set_asc = 1;
+
+  /*
+   * Recalibration target CO2 concentration in ppm (FRC or ASC)
+   */
+  optional uint32 set_target_co2_conc = 2;
+
+  /*
+   * Reference temperature in degC
+   */
+  optional float set_temperature = 3;
+
+  /*
+   * Altitude of sensor in meters above sea level. 0 - 3000m (overrides ambient pressure)
+   */
+  optional uint32 set_altitude = 4;
+
+  /*
+   * Power mode for sensor (true for low power, false for normal)
+   */
+  optional uint32 set_measurement_interval = 5;
+
+  /*
+   * Perform a factory reset of the sensor
+   */
+  optional bool soft_reset = 6;
+}
+
+message SHTXX_config {
+  /*
+   * Accuracy mode (0 = low, 1 = medium, 2 = high)
+   */
+  optional uint32 set_accuracy = 1;
+}
+
+message DS248X_config {
+  /*
+   * Main channel for temperature reporting (0-7)
+   */
+  optional uint32 main_temperature_channel = 1;
+}
+
+message AS3935_config {
+  /*
+   * Antenna tuning capacitance in pF, 0 to 120 in steps of 8. The antenna tank must
+   * resonate within 3.5% of 500kHz; the correct trim is specific to the sensor board.
+   */
+  optional uint32 set_tuning_cap_pf = 1;
 }
