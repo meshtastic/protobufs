@@ -650,7 +650,8 @@ message Config {
      * Open circuit voltage curve for battery percentage estimation, in millivolts per cell.
      * Firmware divides the measured pack voltage by the board's cell count before comparing.
      * Provide exactly 11 entries, for 100%, 90%, ... 0% in that order (full to empty).
-     * If unset, or the count is not 11, the device's built-in curve is used.
+     * If unset or shorter than 11, the device's built-in curve is used. More than 11 entries
+     * can't be decoded (max_count is 11), so the whole message is rejected.
      */
     repeated uint32 ocv = 10 [(meshtastic.field_metadata) = {
       label: "Battery Voltage Curve"
