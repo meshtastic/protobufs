@@ -657,6 +657,7 @@ message Config {
       description: "Per-cell battery voltages at 100%, 90%, and so on down to 0%, used to estimate the charge level. Leave empty for the board's built-in curve."
       unit: "mV"
       keywords: "ocv|open circuit voltage|battery|calibration|cell"
+      admin_only: true
     }];
 
     /*
