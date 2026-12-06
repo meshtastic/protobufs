@@ -1646,6 +1646,23 @@ message Waypoint {
    * same waypoint alerts each node only for its own favorites.
    */
   bool notify_favorites_only = 13;
+
+  /*
+   * If true, this waypoint is never transmitted to the mesh. It is held only by the
+   * device that authored it, so it can mark a place without telling anyone where that
+   * place is. Receivers clear this flag on ingest, so a waypoint arriving over the mesh
+   * can never present itself as local.
+   */
+  bool local_only = 14;
+
+  /*
+   * Bits of precision to apply to this device's OWN position while it is inside this
+   * waypoint's geofence, overriding the configured precision whenever it is coarser.
+   * Zero withholds our position entirely. Unset leaves precision alone.
+   * Honoured only on a local_only waypoint authored on this device: a waypoint from the
+   * mesh must never be able to change what another node shares about itself.
+   */
+  optional uint32 inside_position_precision = 15;
 }
 
 /*
