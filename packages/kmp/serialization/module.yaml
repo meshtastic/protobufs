@@ -20,7 +20,7 @@ settings:
     minSdk: 24
     targetSdk: 24
   kotlin:
-    version: 2.4.21
+    version: 2.5.0
   # Class file 55 and an API bound of 11, so a JDK 21 consumer can load it.
   jvm:
     jdk:
