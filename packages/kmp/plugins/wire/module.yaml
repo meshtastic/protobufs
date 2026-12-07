@@ -1,12 +1,11 @@
 product: jvm/amper-plugin
 
 pluginInfo:
-  id: wire
   settingsClass: org.meshtastic.proto.build.Settings
 
 dependencies:
-  - com.squareup.wire:wire-compiler:7.2.2
-  - com.squareup.wire:wire-kotlin-generator:7.2.2
+  - $libs.wire.compiler
+  - $libs.wire.kotlin.generator
 
 settings:
   kotlin:

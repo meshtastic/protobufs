@@ -1,7 +1,7 @@
 product: jvm/app
 dependencies:
-  - org.jetbrains.kotlin:abi-tools-api:2.5.0
-  - org.jetbrains.kotlin:abi-tools:2.5.0
+  - $libs.abi.tools.api
+  - $libs.abi.tools
 settings:
   kotlin:
     version: 2.5.0

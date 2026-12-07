@@ -41,7 +41,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('packages/kmp/kotlin', 'packages/kmp/project.yaml', 'packages/kmp/*/module.yaml', 'packages/kmp/plugins/*/module.yaml') }}
+          key: kotlin-${{ runner.os }}-${{ hashFiles('packages/kmp/kotlin', 'packages/kmp/project.yaml', 'packages/kmp/gradle/libs.versions.toml', 'packages/kmp/*.module-template.yaml', 'packages/kmp/*/module.yaml', 'packages/kmp/plugins/*/module.yaml') }}
           restore-keys: |
             kotlin-${{ runner.os }}-
 
@@ -61,7 +61,7 @@ jobs:
           # newer commit sorts higher, so bots pick the newest. Still sorts ABOVE the
           # tag's release (no downgrade) and BELOW the next release. `--long` forces
           # the -<N>-g<sha> suffix even on a tagged commit, so a bare `-SNAPSHOT`
-          # (which sorts below its base) is never produced. (The committed module.yaml
+          # (which sorts below its base) is never produced. (The committed template's
           # placeholder is a bare `-SNAPSHOT`, for local builds only.)
           #
           # Parsed right-to-left (describe = <tag>-<N>-g<sha>) so a hyphenated tag
@@ -115,7 +115,7 @@ jobs:
             echo "Missing Maven Central secrets - skipping snapshot publish." >&2
             exit 0
           fi
-          # The central-snapshots repository in each module.yaml reads its credentials from this file.
+          # The central-snapshots repository in published.module-template.yaml reads its credentials from this file.
           umask 077
           mkdir -p build
           printf 'user=%s\npassword=%s\n' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" > build/central-snapshots.properties

@@ -88,15 +88,16 @@ to change.
 
 ## Versioning
 
-The version comes from the latest git tag. The committed `module.yaml` files carry the placeholder
-`0.0.0-SNAPSHOT`, and CI sets the real one with `scripts/set-version.sh` before it builds.
+The version comes from the latest git tag. The committed `published.module-template.yaml`, which both
+published modules apply, carries the placeholder `0.0.0-SNAPSHOT`, and CI sets the real one with
+`scripts/set-version.sh` before it builds.
 
 | Context | Version | Source |
 |---------|---------|--------|
 | Release CI (`v2.7.23` tag) | `2.7.23` | Tag stripped of `v` prefix |
 | Snapshot CI (`master` push) | `2.7.23.42-g497cd88-SNAPSHOT` | `git describe --tags --long`, `v`-stripped, count after a dot |
 | Local build | `0.0.0-SNAPSHOT` | the committed placeholder |
-| Local override | any | `packages/kmp/scripts/set-version.sh x.y.z` (edits both `module.yaml` files; do not commit it) |
+| Local override | any | `packages/kmp/scripts/set-version.sh x.y.z` (edits `published.module-template.yaml`; do not commit it) |
 
 CI snapshots keep the tag and append the commit count since it (`N`) plus the
 SHA. The count goes after a *dot* (`{tag}.{N}`), which is deliberate: in Maven's ordering a

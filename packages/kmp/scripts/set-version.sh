@@ -5,7 +5,5 @@
 set -euo pipefail
 
 [ $# -eq 1 ] || { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
-for module in protobufs serialization; do
-  V="$1" yq -i '.settings.publishing.version = strenv(V)' "$(dirname "$0")/../$module/module.yaml"
-done
+V="$1" yq -i '.settings.publishing.version = strenv(V)' "$(dirname "$0")/../published.module-template.yaml"
 echo "version $1"

@@ -80,7 +80,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('packages/kmp/kotlin', 'packages/kmp/project.yaml', 'packages/kmp/*/module.yaml', 'packages/kmp/plugins/*/module.yaml') }}
+          key: kotlin-${{ runner.os }}-${{ hashFiles('packages/kmp/kotlin', 'packages/kmp/project.yaml', 'packages/kmp/gradle/libs.versions.toml', 'packages/kmp/*.module-template.yaml', 'packages/kmp/*/module.yaml', 'packages/kmp/plugins/*/module.yaml') }}
           restore-keys: |
             kotlin-${{ runner.os }}-
 

@@ -9,7 +9,15 @@ tasks:
       metadataOut: ${taskOutputDir}/wire-field-metadata
       serializersOut: ${taskOutputDir}/wire-kotlinx-serializers
 
+  license:
+    action: !org.meshtastic.proto.build.copyLicense
+      license: ${project.rootDir}/../../LICENSE
+      resourcesDir: ${taskOutputDir}/resources
+
 generated:
+  resources:
+    - directory: ${tasks.license.action.resourcesDir}
+
   sources:
     - language: kotlin
       directory: ${tasks.generate.action.kotlinOut}
