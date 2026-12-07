@@ -582,6 +582,14 @@ final object org.meshtastic.proto/DeviceUIConfig_GpsCoordinateFormatSerializer :
     final fun serialize(kotlinx.serialization.encoding/Encoder, org.meshtastic.proto/DeviceUIConfig.GpsCoordinateFormat) // org.meshtastic.proto/DeviceUIConfig_GpsCoordinateFormatSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;org.meshtastic.proto.DeviceUIConfig.GpsCoordinateFormat){}[0]
 }
 
+final object org.meshtastic.proto/DeviceUIConfig_KeyboardBacklightModeSerializer : kotlinx.serialization/KSerializer<org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode> { // org.meshtastic.proto/DeviceUIConfig_KeyboardBacklightModeSerializer|null[0]
+    final val descriptor // org.meshtastic.proto/DeviceUIConfig_KeyboardBacklightModeSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // org.meshtastic.proto/DeviceUIConfig_KeyboardBacklightModeSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode // org.meshtastic.proto/DeviceUIConfig_KeyboardBacklightModeSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode) // org.meshtastic.proto/DeviceUIConfig_KeyboardBacklightModeSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;org.meshtastic.proto.DeviceUIConfig.KeyboardBacklightMode){}[0]
+}
+
 final object org.meshtastic.proto/DirectoryListingSerializer : kotlinx.serialization/KSerializer<org.meshtastic.proto/DirectoryListing> { // org.meshtastic.proto/DirectoryListingSerializer|null[0]
     final val descriptor // org.meshtastic.proto/DirectoryListingSerializer.descriptor|{}descriptor[0]
         final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // org.meshtastic.proto/DirectoryListingSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
@@ -2398,6 +2406,7 @@ final fun (org.meshtastic.proto/DeviceProfile.Companion).org.meshtastic.proto/se
 final fun (org.meshtastic.proto/DeviceState.Companion).org.meshtastic.proto/serializer(): kotlinx.serialization/KSerializer<org.meshtastic.proto/DeviceState> // org.meshtastic.proto/serializer|serializer@org.meshtastic.proto.DeviceState.Companion(){}[0]
 final fun (org.meshtastic.proto/DeviceUIConfig.Companion).org.meshtastic.proto/serializer(): kotlinx.serialization/KSerializer<org.meshtastic.proto/DeviceUIConfig> // org.meshtastic.proto/serializer|serializer@org.meshtastic.proto.DeviceUIConfig.Companion(){}[0]
 final fun (org.meshtastic.proto/DeviceUIConfig.GpsCoordinateFormat.Companion).org.meshtastic.proto/serializer(): kotlinx.serialization/KSerializer<org.meshtastic.proto/DeviceUIConfig.GpsCoordinateFormat> // org.meshtastic.proto/serializer|serializer@org.meshtastic.proto.DeviceUIConfig.GpsCoordinateFormat.Companion(){}[0]
+final fun (org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.Companion).org.meshtastic.proto/serializer(): kotlinx.serialization/KSerializer<org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode> // org.meshtastic.proto/serializer|serializer@org.meshtastic.proto.DeviceUIConfig.KeyboardBacklightMode.Companion(){}[0]
 final fun (org.meshtastic.proto/DirectoryListing.Companion).org.meshtastic.proto/serializer(): kotlinx.serialization/KSerializer<org.meshtastic.proto/DirectoryListing> // org.meshtastic.proto/serializer|serializer@org.meshtastic.proto.DirectoryListing.Companion(){}[0]
 final fun (org.meshtastic.proto/DisplayFrame.Companion).org.meshtastic.proto/serializer(): kotlinx.serialization/KSerializer<org.meshtastic.proto/DisplayFrame> // org.meshtastic.proto/serializer|serializer@org.meshtastic.proto.DisplayFrame.Companion(){}[0]
 final fun (org.meshtastic.proto/DisplayFrame.Format.Companion).org.meshtastic.proto/serializer(): kotlinx.serialization/KSerializer<org.meshtastic.proto/DisplayFrame.Format> // org.meshtastic.proto/serializer|serializer@org.meshtastic.proto.DisplayFrame.Format.Companion(){}[0]

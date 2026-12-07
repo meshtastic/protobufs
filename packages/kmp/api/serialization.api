@@ -783,10 +783,20 @@ public final class org/meshtastic/proto/DeviceUIConfig_GpsCoordinateFormatSerial
 	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lorg/meshtastic/proto/DeviceUIConfig$GpsCoordinateFormat;)V
 }
 
+public final class org/meshtastic/proto/DeviceUIConfig_KeyboardBacklightModeSerializer : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lorg/meshtastic/proto/DeviceUIConfig_KeyboardBacklightModeSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;)V
+}
+
 public final class org/meshtastic/proto/DeviceUiSerializersKt {
 	public static final fun serializer (Lorg/meshtastic/proto/CompassMode$Companion;)Lkotlinx/serialization/KSerializer;
 	public static final fun serializer (Lorg/meshtastic/proto/DeviceUIConfig$Companion;)Lkotlinx/serialization/KSerializer;
 	public static final fun serializer (Lorg/meshtastic/proto/DeviceUIConfig$GpsCoordinateFormat$Companion;)Lkotlinx/serialization/KSerializer;
+	public static final fun serializer (Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode$Companion;)Lkotlinx/serialization/KSerializer;
 	public static final fun serializer (Lorg/meshtastic/proto/GeoPoint$Companion;)Lkotlinx/serialization/KSerializer;
 	public static final fun serializer (Lorg/meshtastic/proto/Language$Companion;)Lkotlinx/serialization/KSerializer;
 	public static final fun serializer (Lorg/meshtastic/proto/Map$Companion;)Lkotlinx/serialization/KSerializer;

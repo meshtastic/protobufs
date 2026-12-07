@@ -839,6 +839,7 @@ final enum class org.meshtastic.proto/TelemetrySensorType : com.squareup.wire/Wi
     enum entry MAX17048 // org.meshtastic.proto/TelemetrySensorType.MAX17048|null[0]
     enum entry MAX17261 // org.meshtastic.proto/TelemetrySensorType.MAX17261|null[0]
     enum entry MAX30102 // org.meshtastic.proto/TelemetrySensorType.MAX30102|null[0]
+    enum entry MAX31865 // org.meshtastic.proto/TelemetrySensorType.MAX31865|null[0]
     enum entry MCP9808 // org.meshtastic.proto/TelemetrySensorType.MCP9808|null[0]
     enum entry MLX90614 // org.meshtastic.proto/TelemetrySensorType.MLX90614|null[0]
     enum entry MLX90632 // org.meshtastic.proto/TelemetrySensorType.MLX90632|null[0]
@@ -859,6 +860,7 @@ final enum class org.meshtastic.proto/TelemetrySensorType : com.squareup.wire/Wi
     enum entry SEN6X // org.meshtastic.proto/TelemetrySensorType.SEN6X|null[0]
     enum entry SENSOR_UNSET // org.meshtastic.proto/TelemetrySensorType.SENSOR_UNSET|null[0]
     enum entry SFA30 // org.meshtastic.proto/TelemetrySensorType.SFA30|null[0]
+    enum entry SGP40 // org.meshtastic.proto/TelemetrySensorType.SGP40|null[0]
     enum entry SHT21 // org.meshtastic.proto/TelemetrySensorType.SHT21|null[0]
     enum entry SHT31 // org.meshtastic.proto/TelemetrySensorType.SHT31|null[0]
     enum entry SHT4X // org.meshtastic.proto/TelemetrySensorType.SHT4X|null[0]
@@ -3838,6 +3840,8 @@ final class org.meshtastic.proto/Config : com.squareup.wire/Message<org.meshtast
             final fun <get-ls_secs>(): kotlin/Int // org.meshtastic.proto/Config.PowerConfig.ls_secs.<get-ls_secs>|<get-ls_secs>(){}[0]
         final val min_wake_secs // org.meshtastic.proto/Config.PowerConfig.min_wake_secs|{}min_wake_secs[0]
             final fun <get-min_wake_secs>(): kotlin/Int // org.meshtastic.proto/Config.PowerConfig.min_wake_secs.<get-min_wake_secs>|<get-min_wake_secs>(){}[0]
+        final val ocv // org.meshtastic.proto/Config.PowerConfig.ocv|{}ocv[0]
+            final fun <get-ocv>(): kotlin.collections/List<kotlin/Int> // org.meshtastic.proto/Config.PowerConfig.ocv.<get-ocv>|<get-ocv>(){}[0]
         final val on_battery_shutdown_after_secs // org.meshtastic.proto/Config.PowerConfig.on_battery_shutdown_after_secs|{}on_battery_shutdown_after_secs[0]
             final fun <get-on_battery_shutdown_after_secs>(): kotlin/Int // org.meshtastic.proto/Config.PowerConfig.on_battery_shutdown_after_secs.<get-on_battery_shutdown_after_secs>|<get-on_battery_shutdown_after_secs>(){}[0]
         final val powermon_enables // org.meshtastic.proto/Config.PowerConfig.powermon_enables|{}powermon_enables[0]
@@ -3870,6 +3874,9 @@ final class org.meshtastic.proto/Config : com.squareup.wire/Message<org.meshtast
             final var min_wake_secs // org.meshtastic.proto/Config.PowerConfig.Builder.min_wake_secs|{}min_wake_secs[0]
                 final fun <get-min_wake_secs>(): kotlin/Int // org.meshtastic.proto/Config.PowerConfig.Builder.min_wake_secs.<get-min_wake_secs>|<get-min_wake_secs>(){}[0]
                 final fun <set-min_wake_secs>(kotlin/Int) // org.meshtastic.proto/Config.PowerConfig.Builder.min_wake_secs.<set-min_wake_secs>|<set-min_wake_secs>(kotlin.Int){}[0]
+            final var ocv // org.meshtastic.proto/Config.PowerConfig.Builder.ocv|{}ocv[0]
+                final fun <get-ocv>(): kotlin.collections/List<kotlin/Int> // org.meshtastic.proto/Config.PowerConfig.Builder.ocv.<get-ocv>|<get-ocv>(){}[0]
+                final fun <set-ocv>(kotlin.collections/List<kotlin/Int>) // org.meshtastic.proto/Config.PowerConfig.Builder.ocv.<set-ocv>|<set-ocv>(kotlin.collections.List<kotlin.Int>){}[0]
             final var on_battery_shutdown_after_secs // org.meshtastic.proto/Config.PowerConfig.Builder.on_battery_shutdown_after_secs|{}on_battery_shutdown_after_secs[0]
                 final fun <get-on_battery_shutdown_after_secs>(): kotlin/Int // org.meshtastic.proto/Config.PowerConfig.Builder.on_battery_shutdown_after_secs.<get-on_battery_shutdown_after_secs>|<get-on_battery_shutdown_after_secs>(){}[0]
                 final fun <set-on_battery_shutdown_after_secs>(kotlin/Int) // org.meshtastic.proto/Config.PowerConfig.Builder.on_battery_shutdown_after_secs.<set-on_battery_shutdown_after_secs>|<set-on_battery_shutdown_after_secs>(kotlin.Int){}[0]
@@ -3889,6 +3896,7 @@ final class org.meshtastic.proto/Config : com.squareup.wire/Message<org.meshtast
             final fun is_power_saving(kotlin/Boolean): org.meshtastic.proto/Config.PowerConfig.Builder // org.meshtastic.proto/Config.PowerConfig.Builder.is_power_saving|is_power_saving(kotlin.Boolean){}[0]
             final fun ls_secs(kotlin/Int): org.meshtastic.proto/Config.PowerConfig.Builder // org.meshtastic.proto/Config.PowerConfig.Builder.ls_secs|ls_secs(kotlin.Int){}[0]
             final fun min_wake_secs(kotlin/Int): org.meshtastic.proto/Config.PowerConfig.Builder // org.meshtastic.proto/Config.PowerConfig.Builder.min_wake_secs|min_wake_secs(kotlin.Int){}[0]
+            final fun ocv(kotlin.collections/List<kotlin/Int>): org.meshtastic.proto/Config.PowerConfig.Builder // org.meshtastic.proto/Config.PowerConfig.Builder.ocv|ocv(kotlin.collections.List<kotlin.Int>){}[0]
             final fun on_battery_shutdown_after_secs(kotlin/Int): org.meshtastic.proto/Config.PowerConfig.Builder // org.meshtastic.proto/Config.PowerConfig.Builder.on_battery_shutdown_after_secs|on_battery_shutdown_after_secs(kotlin.Int){}[0]
             final fun powermon_enables(kotlin/Long): org.meshtastic.proto/Config.PowerConfig.Builder // org.meshtastic.proto/Config.PowerConfig.Builder.powermon_enables|powermon_enables(kotlin.Long){}[0]
             final fun sds_secs(kotlin/Int): org.meshtastic.proto/Config.PowerConfig.Builder // org.meshtastic.proto/Config.PowerConfig.Builder.sds_secs|sds_secs(kotlin.Int){}[0]
@@ -4587,6 +4595,8 @@ final class org.meshtastic.proto/DeviceUIConfig : com.squareup.wire/Message<org.
         final fun <get-gps_format>(): org.meshtastic.proto/DeviceUIConfig.GpsCoordinateFormat // org.meshtastic.proto/DeviceUIConfig.gps_format.<get-gps_format>|<get-gps_format>(){}[0]
     final val is_clockface_analog // org.meshtastic.proto/DeviceUIConfig.is_clockface_analog|{}is_clockface_analog[0]
         final fun <get-is_clockface_analog>(): kotlin/Boolean // org.meshtastic.proto/DeviceUIConfig.is_clockface_analog.<get-is_clockface_analog>|<get-is_clockface_analog>(){}[0]
+    final val keyboard_backlight // org.meshtastic.proto/DeviceUIConfig.keyboard_backlight|{}keyboard_backlight[0]
+        final fun <get-keyboard_backlight>(): org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode // org.meshtastic.proto/DeviceUIConfig.keyboard_backlight.<get-keyboard_backlight>|<get-keyboard_backlight>(){}[0]
     final val language // org.meshtastic.proto/DeviceUIConfig.language|{}language[0]
         final fun <get-language>(): org.meshtastic.proto/Language // org.meshtastic.proto/DeviceUIConfig.language.<get-language>|<get-language>(){}[0]
     final val map_data // org.meshtastic.proto/DeviceUIConfig.map_data|{}map_data[0]
@@ -4644,6 +4654,27 @@ final class org.meshtastic.proto/DeviceUIConfig : com.squareup.wire/Message<org.
         }
     }
 
+    final enum class KeyboardBacklightMode : com.squareup.wire/WireEnum, kotlin/Enum<org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode> { // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode|null[0]
+        enum entry OFF // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.OFF|null[0]
+        enum entry ON // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.ON|null[0]
+        enum entry WHILE_TYPING // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.WHILE_TYPING|null[0]
+
+        final val entries // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode> // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.entries.<get-entries>|<get-entries>#static(){}[0]
+        final val value // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.value|{}value[0]
+            final fun <get-value>(): kotlin/Int // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.value.<get-value>|<get-value>(){}[0]
+
+        final fun valueOf(kotlin/String): org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode> // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.values|values#static(){}[0]
+
+        final object Companion { // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.Companion|null[0]
+            final val ADAPTER // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.Companion.ADAPTER|{}ADAPTER[0]
+                final fun <get-ADAPTER>(): com.squareup.wire/ProtoAdapter<org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode> // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.Companion.ADAPTER.<get-ADAPTER>|<get-ADAPTER>(){}[0]
+
+            final fun fromValue(kotlin/Int): org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode? // org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode.Companion.fromValue|fromValue(kotlin.Int){}[0]
+        }
+    }
+
     final class Builder : com.squareup.wire/Message.Builder<org.meshtastic.proto/DeviceUIConfig, org.meshtastic.proto/DeviceUIConfig.Builder> { // org.meshtastic.proto/DeviceUIConfig.Builder|null[0]
         constructor <init>() // org.meshtastic.proto/DeviceUIConfig.Builder.<init>|<init>(){}[0]
 
@@ -4665,6 +4696,9 @@ final class org.meshtastic.proto/DeviceUIConfig : com.squareup.wire/Message<org.
         final var is_clockface_analog // org.meshtastic.proto/DeviceUIConfig.Builder.is_clockface_analog|{}is_clockface_analog[0]
             final fun <get-is_clockface_analog>(): kotlin/Boolean // org.meshtastic.proto/DeviceUIConfig.Builder.is_clockface_analog.<get-is_clockface_analog>|<get-is_clockface_analog>(){}[0]
             final fun <set-is_clockface_analog>(kotlin/Boolean) // org.meshtastic.proto/DeviceUIConfig.Builder.is_clockface_analog.<set-is_clockface_analog>|<set-is_clockface_analog>(kotlin.Boolean){}[0]
+        final var keyboard_backlight // org.meshtastic.proto/DeviceUIConfig.Builder.keyboard_backlight|{}keyboard_backlight[0]
+            final fun <get-keyboard_backlight>(): org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode // org.meshtastic.proto/DeviceUIConfig.Builder.keyboard_backlight.<get-keyboard_backlight>|<get-keyboard_backlight>(){}[0]
+            final fun <set-keyboard_backlight>(org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode) // org.meshtastic.proto/DeviceUIConfig.Builder.keyboard_backlight.<set-keyboard_backlight>|<set-keyboard_backlight>(org.meshtastic.proto.DeviceUIConfig.KeyboardBacklightMode){}[0]
         final var language // org.meshtastic.proto/DeviceUIConfig.Builder.language|{}language[0]
             final fun <get-language>(): org.meshtastic.proto/Language // org.meshtastic.proto/DeviceUIConfig.Builder.language.<get-language>|<get-language>(){}[0]
             final fun <set-language>(org.meshtastic.proto/Language) // org.meshtastic.proto/DeviceUIConfig.Builder.language.<set-language>|<set-language>(org.meshtastic.proto.Language){}[0]
@@ -4712,6 +4746,7 @@ final class org.meshtastic.proto/DeviceUIConfig : com.squareup.wire/Message<org.
         final fun compass_mode(org.meshtastic.proto/CompassMode): org.meshtastic.proto/DeviceUIConfig.Builder // org.meshtastic.proto/DeviceUIConfig.Builder.compass_mode|compass_mode(org.meshtastic.proto.CompassMode){}[0]
         final fun gps_format(org.meshtastic.proto/DeviceUIConfig.GpsCoordinateFormat): org.meshtastic.proto/DeviceUIConfig.Builder // org.meshtastic.proto/DeviceUIConfig.Builder.gps_format|gps_format(org.meshtastic.proto.DeviceUIConfig.GpsCoordinateFormat){}[0]
         final fun is_clockface_analog(kotlin/Boolean): org.meshtastic.proto/DeviceUIConfig.Builder // org.meshtastic.proto/DeviceUIConfig.Builder.is_clockface_analog|is_clockface_analog(kotlin.Boolean){}[0]
+        final fun keyboard_backlight(org.meshtastic.proto/DeviceUIConfig.KeyboardBacklightMode): org.meshtastic.proto/DeviceUIConfig.Builder // org.meshtastic.proto/DeviceUIConfig.Builder.keyboard_backlight|keyboard_backlight(org.meshtastic.proto.DeviceUIConfig.KeyboardBacklightMode){}[0]
         final fun language(org.meshtastic.proto/Language): org.meshtastic.proto/DeviceUIConfig.Builder // org.meshtastic.proto/DeviceUIConfig.Builder.language|language(org.meshtastic.proto.Language){}[0]
         final fun map_data(org.meshtastic.proto/Map?): org.meshtastic.proto/DeviceUIConfig.Builder // org.meshtastic.proto/DeviceUIConfig.Builder.map_data|map_data(org.meshtastic.proto.Map?){}[0]
         final fun node_filter(org.meshtastic.proto/NodeFilter?): org.meshtastic.proto/DeviceUIConfig.Builder // org.meshtastic.proto/DeviceUIConfig.Builder.node_filter|node_filter(org.meshtastic.proto.NodeFilter?){}[0]
@@ -15452,6 +15487,8 @@ final val org.meshtastic.proto/nodeinfo_direct_response_max_hops // org.meshtast
     final fun (org.meshtastic.proto/ModuleConfig.TrafficManagementConfig.Companion).<get-nodeinfo_direct_response_max_hops>(): org.meshtastic.proto/FieldMetadata // org.meshtastic.proto/nodeinfo_direct_response_max_hops.<get-nodeinfo_direct_response_max_hops>|<get-nodeinfo_direct_response_max_hops>@org.meshtastic.proto.ModuleConfig.TrafficManagementConfig.Companion(){}[0]
 final val org.meshtastic.proto/ntp_server // org.meshtastic.proto/ntp_server|@org.meshtastic.proto.Config.NetworkConfig.Companion{}ntp_server[0]
     final fun (org.meshtastic.proto/Config.NetworkConfig.Companion).<get-ntp_server>(): org.meshtastic.proto/FieldMetadata // org.meshtastic.proto/ntp_server.<get-ntp_server>|<get-ntp_server>@org.meshtastic.proto.Config.NetworkConfig.Companion(){}[0]
+final val org.meshtastic.proto/ocv // org.meshtastic.proto/ocv|@org.meshtastic.proto.Config.PowerConfig.Companion{}ocv[0]
+    final fun (org.meshtastic.proto/Config.PowerConfig.Companion).<get-ocv>(): org.meshtastic.proto/FieldMetadata // org.meshtastic.proto/ocv.<get-ocv>|<get-ocv>@org.meshtastic.proto.Config.PowerConfig.Companion(){}[0]
 final val org.meshtastic.proto/oled // org.meshtastic.proto/oled|@org.meshtastic.proto.Config.DisplayConfig.Companion{}oled[0]
     final fun (org.meshtastic.proto/Config.DisplayConfig.Companion).<get-oled>(): org.meshtastic.proto/FieldMetadata // org.meshtastic.proto/oled.<get-oled>|<get-oled>@org.meshtastic.proto.Config.DisplayConfig.Companion(){}[0]
 final val org.meshtastic.proto/on_battery_shutdown_after_secs // org.meshtastic.proto/on_battery_shutdown_after_secs|@org.meshtastic.proto.Config.PowerConfig.Companion{}on_battery_shutdown_after_secs[0]

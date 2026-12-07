@@ -1971,6 +1971,7 @@ public final class org/meshtastic/proto/Config$PowerConfig : com/squareup/wire/M
 	public final field is_power_saving Z
 	public final field ls_secs I
 	public final field min_wake_secs I
+	public final field ocv Ljava/util/List;
 	public final field on_battery_shutdown_after_secs I
 	public final field powermon_enables J
 	public final field sds_secs I
@@ -1988,6 +1989,7 @@ public final class org/meshtastic/proto/Config$PowerConfig$Builder : com/squareu
 	public field is_power_saving Z
 	public field ls_secs I
 	public field min_wake_secs I
+	public field ocv Ljava/util/List;
 	public field on_battery_shutdown_after_secs I
 	public field powermon_enables J
 	public field sds_secs I
@@ -2000,6 +2002,7 @@ public final class org/meshtastic/proto/Config$PowerConfig$Builder : com/squareu
 	public final fun is_power_saving (Z)Lorg/meshtastic/proto/Config$PowerConfig$Builder;
 	public final fun ls_secs (I)Lorg/meshtastic/proto/Config$PowerConfig$Builder;
 	public final fun min_wake_secs (I)Lorg/meshtastic/proto/Config$PowerConfig$Builder;
+	public final fun ocv (Ljava/util/List;)Lorg/meshtastic/proto/Config$PowerConfig$Builder;
 	public final fun on_battery_shutdown_after_secs (I)Lorg/meshtastic/proto/Config$PowerConfig$Builder;
 	public final fun powermon_enables (J)Lorg/meshtastic/proto/Config$PowerConfig$Builder;
 	public final fun sds_secs (I)Lorg/meshtastic/proto/Config$PowerConfig$Builder;
@@ -2664,6 +2667,7 @@ public final class org/meshtastic/proto/DeviceUIConfig : com/squareup/wire/Messa
 	public final field compass_mode Lorg/meshtastic/proto/CompassMode;
 	public final field gps_format Lorg/meshtastic/proto/DeviceUIConfig$GpsCoordinateFormat;
 	public final field is_clockface_analog Z
+	public final field keyboard_backlight Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
 	public final field language Lorg/meshtastic/proto/Language;
 	public final field map_data Lorg/meshtastic/proto/Map;
 	public final field node_filter Lorg/meshtastic/proto/NodeFilter;
@@ -2691,6 +2695,7 @@ public final class org/meshtastic/proto/DeviceUIConfig$Builder : com/squareup/wi
 	public field compass_mode Lorg/meshtastic/proto/CompassMode;
 	public field gps_format Lorg/meshtastic/proto/DeviceUIConfig$GpsCoordinateFormat;
 	public field is_clockface_analog Z
+	public field keyboard_backlight Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
 	public field language Lorg/meshtastic/proto/Language;
 	public field map_data Lorg/meshtastic/proto/Map;
 	public field node_filter Lorg/meshtastic/proto/NodeFilter;
@@ -2713,6 +2718,7 @@ public final class org/meshtastic/proto/DeviceUIConfig$Builder : com/squareup/wi
 	public final fun compass_mode (Lorg/meshtastic/proto/CompassMode;)Lorg/meshtastic/proto/DeviceUIConfig$Builder;
 	public final fun gps_format (Lorg/meshtastic/proto/DeviceUIConfig$GpsCoordinateFormat;)Lorg/meshtastic/proto/DeviceUIConfig$Builder;
 	public final fun is_clockface_analog (Z)Lorg/meshtastic/proto/DeviceUIConfig$Builder;
+	public final fun keyboard_backlight (Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;)Lorg/meshtastic/proto/DeviceUIConfig$Builder;
 	public final fun language (Lorg/meshtastic/proto/Language;)Lorg/meshtastic/proto/DeviceUIConfig$Builder;
 	public final fun map_data (Lorg/meshtastic/proto/Map;)Lorg/meshtastic/proto/DeviceUIConfig$Builder;
 	public final fun node_filter (Lorg/meshtastic/proto/NodeFilter;)Lorg/meshtastic/proto/DeviceUIConfig$Builder;
@@ -2751,6 +2757,23 @@ public final class org/meshtastic/proto/DeviceUIConfig$GpsCoordinateFormat : jav
 
 public final class org/meshtastic/proto/DeviceUIConfig$GpsCoordinateFormat$Companion {
 	public final fun fromValue (I)Lorg/meshtastic/proto/DeviceUIConfig$GpsCoordinateFormat;
+}
+
+public final class org/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode : java/lang/Enum, com/squareup/wire/WireEnum {
+	public static final field ADAPTER Lcom/squareup/wire/ProtoAdapter;
+	public static final field Companion Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode$Companion;
+	public static final field OFF Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
+	public static final field ON Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
+	public static final field WHILE_TYPING Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
+	public static final fun fromValue (I)Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public fun getValue ()I
+	public static fun valueOf (Ljava/lang/String;)Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
+	public static fun values ()[Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
+}
+
+public final class org/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode$Companion {
+	public final fun fromValue (I)Lorg/meshtastic/proto/DeviceUIConfig$KeyboardBacklightMode;
 }
 
 public final class org/meshtastic/proto/DirectoryListing : com/squareup/wire/Message {
@@ -3603,6 +3626,7 @@ public final class org/meshtastic/proto/FieldMetadataRegistryKt {
 	public static final fun getNode_info_broadcast_secs (Lorg/meshtastic/proto/Config$DeviceConfig$Companion;)Lorg/meshtastic/proto/FieldMetadata;
 	public static final fun getNodeinfo_direct_response_max_hops (Lorg/meshtastic/proto/ModuleConfig$TrafficManagementConfig$Companion;)Lorg/meshtastic/proto/FieldMetadata;
 	public static final fun getNtp_server (Lorg/meshtastic/proto/Config$NetworkConfig$Companion;)Lorg/meshtastic/proto/FieldMetadata;
+	public static final fun getOcv (Lorg/meshtastic/proto/Config$PowerConfig$Companion;)Lorg/meshtastic/proto/FieldMetadata;
 	public static final fun getOled (Lorg/meshtastic/proto/Config$DisplayConfig$Companion;)Lorg/meshtastic/proto/FieldMetadata;
 	public static final fun getOn_battery_shutdown_after_secs (Lorg/meshtastic/proto/Config$PowerConfig$Companion;)Lorg/meshtastic/proto/FieldMetadata;
 	public static final fun getOne_wire_temperature (Lorg/meshtastic/proto/EnvironmentMetrics$Companion;)Lorg/meshtastic/proto/FieldMetadata;
@@ -10089,6 +10113,7 @@ public final class org/meshtastic/proto/TelemetrySensorType : java/lang/Enum, co
 	public static final field MAX17048 Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field MAX17261 Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field MAX30102 Lorg/meshtastic/proto/TelemetrySensorType;
+	public static final field MAX31865 Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field MCP9808 Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field MLX90614 Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field MLX90632 Lorg/meshtastic/proto/TelemetrySensorType;
@@ -10109,6 +10134,7 @@ public final class org/meshtastic/proto/TelemetrySensorType : java/lang/Enum, co
 	public static final field SEN6X Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field SENSOR_UNSET Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field SFA30 Lorg/meshtastic/proto/TelemetrySensorType;
+	public static final field SGP40 Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field SHT21 Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field SHT31 Lorg/meshtastic/proto/TelemetrySensorType;
 	public static final field SHT4X Lorg/meshtastic/proto/TelemetrySensorType;
