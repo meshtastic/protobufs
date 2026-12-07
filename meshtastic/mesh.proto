@@ -1913,6 +1913,38 @@ message MeshPacket {
   }
 
   /*
+   * How the local node should interpret MeshPacket.channel when encrypting and
+   * sending an outbound packet.
+   *
+   * Never sent over the radio links. Used by API clients (ToRadio.packet) to
+   * disambiguate channel 0 (Primary) from "unset / auto-select", which proto3
+   * implicit presence otherwise makes wire-identical.
+   */
+  enum ChannelSelection {
+    /*
+     * Legacy default behavior: channel == 0 lets the firmware auto-select
+     * (e.g. destination's last-heard channel, PKI where applicable, or Primary
+     * fallback), while channel > 0 uses that channel index.
+     */
+    CHANNEL_SELECTION_UNSET = 0;
+
+    /*
+     * Explicitly request firmware auto-selection, ignoring MeshPacket.channel.
+     */
+    CHANNEL_SELECTION_AUTO = 1;
+
+    /*
+     * Strictly use the channel index in MeshPacket.channel (including 0 for
+     * the Primary channel) without auto-switching to another channel or
+     * implicitly upgrading to PKI. Explicit pki_encrypted = true still takes
+     * precedence when set. If the requested channel index is unconfigured
+     * (Channel.Role.DISABLED) or out of range, firmware should fail with
+     * Routing.Error.NO_CHANNEL rather than falling back.
+     */
+    CHANNEL_SELECTION_EXPLICIT = 2;
+  }
+
+  /*
    * The sending node number.
    * Note: Our crypto implementation uses this field as well.
    * See [crypto](/docs/overview/encryption) for details.
@@ -1931,6 +1963,8 @@ message MeshPacket {
   /*
    * (Usually) If set, this indicates the index in the secondary_channels table that this packet was sent/received on.
    * If unset, packet was on the primary channel.
+   * On outbound packets (ToRadio), see `channel_selection` to explicitly target channel 0 (Primary)
+   * instead of triggering firmware auto-selection.
    * A particular node might know only a subset of channels in use on the mesh.
    * Therefore channel_index is inherently a local concept and meaningless to send between nodes.
    * Very briefly, while sending and receiving deep inside the device Router code, this field instead
@@ -2106,6 +2140,15 @@ message MeshPacket {
    * Set by whoever queues the packet, and read by the radio driver when it draws the backoff.
    */
   SlotParity slot_parity = 24;
+
+  /*
+   * *Never* sent over the radio links.
+   * Controls whether firmware auto-selects the outbound channel or strictly uses
+   * `channel` (allowing clients to explicitly target channel 0 / Primary); see
+   * ChannelSelection. Only meaningful on outbound packets (ToRadio); firmware
+   * should clear or leave this UNSET on received packets (FromRadio / MQTT).
+   */
+  ChannelSelection channel_selection = 25;
 }
 
 /*
