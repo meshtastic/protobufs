@@ -17,7 +17,7 @@
       "description": "The custom regex manager below tracks the buf CLI version as bufbuild/buf. The built-in github-actions manager also reads the same `with: version:` line as buf, which opened a duplicate PR for every release.",
       "matchManagers": ["github-actions"],
       "matchDepTypes": ["uses-with"],
-      "matchPackageNames": ["buf"],
+      "matchDepNames": ["buf"],
       "enabled": false
     },
     {
