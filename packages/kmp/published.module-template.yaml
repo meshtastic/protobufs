@@ -49,3 +49,11 @@ repositories:
       file: ./build/central-snapshots.properties
       usernameKey: user
       passwordKey: password
+
+# The public API in ../api. The check fails only when a declaration is removed or changed, on any target, so a proto
+# change that adds a field needs no new dump and no Mac.
+plugins:
+  abi:
+    enabled: true
+    apiDir: ../api
+    additionsAllowed: true

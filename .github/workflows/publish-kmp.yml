@@ -91,9 +91,7 @@ jobs:
         run: ./kotlin build
 
       - name: API compatibility check
-        run: |
-          ./kotlin run -m abitool -- compat "$PWD/build" api protobufs
-          ./kotlin run -m abitool -- compat "$PWD/build" api serialization
+        run: ./kotlin check abi -m protobufs -m serialization
 
       # The Toolchain never signs a Maven Local publication; signing happens on the Central upload.
       - name: Stage artifacts locally

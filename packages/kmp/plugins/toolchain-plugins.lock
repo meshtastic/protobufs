@@ -1,0 +1,10 @@
+# Vendored from meshtastic/toolchain-plugins by scripts/sync-toolchain-plugins.sh; check with `scripts/sync-toolchain-plugins.sh --check`.
+ref v0.1.0
+commit 6cc5f788ea880a504fee01b21b495dc059bc3c51
+plugin abi
+2791f47db3de608376b57b45a7a2602833e083f360a3e374f70d9675f3b5b4d0  plugins/abi/.gitattributes
+644517b00624a610248c1300c69969bf8c69eab7ab35c30e88abb60fa7ace172  plugins/abi/module.yaml
+b7fded1d3c789655d78dcd1e7c7e8ff8bf62c967449258c19ad9443add749b48  plugins/abi/plugin.yaml
+f77e01ea58408606ffacdc4a03cfe2a51ba630aa86c964f9b8878b14647e506d  plugins/abi/src/Settings.kt
+395b7218b9cb7a4448bd11ec2c221f562dbd10a6de8305c9ae3c5c5476793f63  plugins/abi/src/abi.kt
+0da81e96118191fcfef5b07b90fcd82e6e9983b695f18fa1666ea726f167315e  scripts/sync-toolchain-plugins.sh
