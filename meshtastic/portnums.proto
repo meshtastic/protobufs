@@ -282,10 +282,10 @@ enum PortNum {
   LORA_OTA_APP = 79;
 
   /*
-   * im4 images.
-   * ENCODING: protobuf Im4
+   * Media small enough for one packet, such as im4 images.
+   * ENCODING: protobuf PacketMedia
    */
-  IM4_APP = 80;
+  PACKET_MEDIA_APP = 80;
 
   /*
    * GroupAlarm integration
