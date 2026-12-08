@@ -25,4 +25,10 @@ message PacketMedia {
    * document.
    */
   bytes im4 = 1;
+
+  /*
+   * An sq1 chiptune-style audio sequence. Placeholder: the sq1 encoding is
+   * not yet defined here, so clients should not send this field until it is.
+   */
+  bytes sq1 = 2;
 }
