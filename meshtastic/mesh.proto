@@ -1005,6 +1005,11 @@ enum HardwareModel {
   M5STACK_SOLAR_NODE = 154;
 
   /*
+   * LilyGo T-Deck Max
+   */
+  T_DECK_MAX = 155 [(meshtastic.enum_value_metadata) = {oem_fixed_gps: true}];
+
+  /*
    * A virtual node: a phone or desktop app acting as a mesh node of its own, with no radio hardware of its own
    */
   VIRTUAL_NODE = 254;
