@@ -11,9 +11,10 @@ option swift_prefix = "";
 /*
  * Media small enough for one packet, sent as the Data.payload of
  * PACKET_MEDIA_APP. Each format has its own field, and the field tells the
- * receiver what the content is. Senders set one field. A client that knows
- * none of the fields set shows the packet as unsupported media.
- * Replies use Data.reply_id.
+ * receiver what the content is. Senders may set several fields, as long as the
+ * encoded message fits in Data.payload. A client shows the fields it knows and
+ * ignores the rest; if it knows none of the fields set, it shows the packet as
+ * unsupported media. Replies use Data.reply_id.
  */
 message PacketMedia {
   /*
