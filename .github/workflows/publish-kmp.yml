@@ -101,7 +101,7 @@ jobs:
       # stand-in Portal with a throwaway key, so a dry run reads no secrets.
       - name: Stage and check the Maven Central publication
         id: maven
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@2f550e26d00531626163e4d4a69446e75ff1049f # kotlin-toolchain-publish
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@1b852a3d49a57015ba7171a011f6b61ec5958afa # kotlin-toolchain-publish
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ !inputs.dry_run && secrets.MAVEN_SIGNING_KEY || '' }}
         with:
@@ -123,15 +123,15 @@ jobs:
       # makes the GitHub Release before this runs, so only repo1 marks a version already uploaded.
       - name: Upload to Maven Central
         id: upload
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@2f550e26d00531626163e4d4a69446e75ff1049f # kotlin-toolchain-publish
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@1b852a3d49a57015ba7171a011f6b61ec5958afa # kotlin-toolchain-publish
         env:
-          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
-          KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ !inputs.dry_run && secrets.MAVEN_SIGNING_KEY || '' }}
+          KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_USERNAME: ${{ !inputs.dry_run && secrets.MAVEN_CENTRAL_USERNAME || '' }}
+          KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_PASSWORD: ${{ !inputs.dry_run && secrets.MAVEN_CENTRAL_PASSWORD || '' }}
         with:
           phase: upload
           version: ${{ steps.version.outputs.VERSION }}
-          jvm-artifact: protobufs-jvm
+          jvm-artifact: protobufs-jvm,protobufs-serialization-jvm
           release-marker: false
           dry-run: ${{ inputs.dry_run || false }}
           working-directory: packages/kmp
@@ -141,16 +141,30 @@ jobs:
       # fail a release that already published.
       - name: Write the KMP changelog section
         id: changelog
-        if: ${{ inputs.dry_run || (steps.upload.outcome == 'success' && steps.upload.outputs.uploaded != 'true') }}
+        if: ${{ inputs.dry_run || steps.upload.outcome == 'success' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.version.outputs.VERSION }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'master' }}
         run: |
+          # A re-run of a published version writes the section only if it never landed on the default branch.
+          git fetch -q origin "$DEFAULT_BRANCH"
+          if git show FETCH_HEAD:packages/kmp/CHANGELOG.md | grep -q "^## \[$V\]"; then
+            echo "::notice::CHANGELOG.md on $DEFAULT_BRANCH already has $V"
+            exit 0
+          fi
+          # An unmerged changelog PR still holds the last release's fragments, which this cut would fold again.
+          open=$(gh pr list --state open --json headRefName --jq '[.[].headRefName | select(startswith("kmp-changelog/"))] | join(" ")')
+          if [ -n "$open" ]; then
+            echo "::error::merge or close the open changelog pull request ($open) first, then re-run this workflow"
+            exit 1
+          fi
           prev=$(git describe --tags --abbrev=0 --match 'v*' --exclude "v$V" HEAD)
           scripts/changelog.sh from-prs "$prev" ':(top)meshtastic' ':(top)nanopb.proto' ':(top)packages/kmp' \
             ':(top,exclude)packages/kmp/CHANGELOG.md' ':(top,exclude)packages/kmp/changelog.d'
-          if ! scripts/changelog.sh preview | grep -q '^- '; then
+          preview=$(scripts/changelog.sh preview) || { echo "::error::changelog.sh preview failed"; exit 1; }
+          if ! grep -q '^- ' <<<"$preview"; then
             echo "::notice::no pull request since $prev changed the KMP build; no changelog section"
             exit 0
           fi
@@ -166,6 +180,8 @@ jobs:
           TAG: ${{ steps.version.outputs.TAG }}
         run: |
           gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/release-body.md"
+          # Replace a section an earlier attempt added, so a re-run never doubles it.
+          sed -i '/^## Kotlin Multiplatform$/,$d' "$RUNNER_TEMP/release-body.md"
           { printf '\n\n## Kotlin Multiplatform\n\n'; cat "$RUNNER_TEMP/kmp-notes.md"; } >> "$RUNNER_TEMP/release-body.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-body.md"
 
@@ -189,8 +205,8 @@ jobs:
 
       - name: Dry-run verdict
         if: ${{ inputs.dry_run }}
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@2f550e26d00531626163e4d4a69446e75ff1049f # kotlin-toolchain-publish
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@1b852a3d49a57015ba7171a011f6b61ec5958afa # kotlin-toolchain-publish
         with:
           phase: verdict
           version: ${{ steps.version.outputs.VERSION }}
-          refused: ${{ steps.maven.outputs.refused }}
+          refused: ${{ steps.maven.outputs.refused }}${{ steps.changelog.outcome == 'failure' && ' changelog' || '' }}

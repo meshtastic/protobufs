@@ -162,7 +162,7 @@ unreleased_level() {
 
 # The bump the committed ABI dumps ask for since $1: 2 a removed or changed declaration, 1 only added ones.
 abi_level() {
-  git -C "$root" diff --no-color --unified=0 "$1" -- ':(glob)**/*.api' |
+  git -C "$root" diff --no-color --unified=0 "$1" HEAD -- ':(glob)**/*.api' |
     awk '
       /^(\+\+\+|---) / { next }
       /^[+-][[:space:]]*(\/\/.*)?$/ { next }
@@ -223,12 +223,11 @@ from_prs() {
     local existing
     existing="$(find "$fragdir" -maxdepth 1 -name "$number.*.md" | head -1)"
     [ -z "$existing" ] || continue
-    title="" labels=""
-    if read -r title < <(gh pr view "$number" "${repo[@]}" --json title --jq .title 2>/dev/null); then
-      labels="$(gh pr view "$number" "${repo[@]}" --json labels --jq '[.labels[].name] | join(" ")' 2>/dev/null || true)"
-    else
-      title="${subject% (#"$number")}"
-    fi
+    local meta
+    # Title and labels in one request, so a breaking label is never lost to a failed second lookup.
+    meta="$(gh pr view "$number" "${repo[@]}" --json title,labels --jq '.title, ([.labels[].name] | join(" "))')" ||
+      die "cannot read pull request #$number; not guessing its section from the commit subject"
+    title="${meta%%$'\n'*}" labels="${meta#*$'\n'}"
     sec=changed
     text="$title"
     if [[ "$title" =~ ^([A-Za-z]+)(\([^\)]*\))?(!)?:\ +(.*)$ ]]; then

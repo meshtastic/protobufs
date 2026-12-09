@@ -203,7 +203,10 @@ After a deliberate API change, rewrite the baseline on a Mac and commit it, so i
 `CHANGELOG.md` covers only the KMP artifacts. The KMP release gives every merged pull request that changed a `.proto`
 or `packages/kmp` one entry from its title, cuts the version's section, adds it to the GitHub Release and opens a
 `chore(kmp): changelog X.Y.Z` pull request. A `changelog.d/<pr>.<section>.md` fragment replaces a pull request's
-title entry when the title is not enough ([changelog.d/README.md](changelog.d/README.md)).
+title entry when the title is not enough ([changelog.d/README.md](changelog.d/README.md)). Merge that pull request
+before the next KMP release: the next release refuses to cut its section while it is open. If it was never opened,
+dispatch `publish-kmp.yml` for the tag again: the upload is skipped once the version is on Maven Central, and the
+section is written unless `CHANGELOG.md` already has it.
 
 ## Publish locally
 
