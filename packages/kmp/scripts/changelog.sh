@@ -18,7 +18,8 @@
 #       breaking, an added line added. Before 1.0 breaking bumps the minor and added the patch.
 #
 # Every other line of the file is left byte-for-byte as it was. CHANGELOG defaults to the
-# CHANGELOG.md beside this script's parent directory, CHANGELOG_DIR to changelog.d beside it.
+# CHANGELOG.md in CHANGELOG_ROOT, which defaults to this script's parent directory, CHANGELOG_DIR to
+# changelog.d beside it; next reads the ABI history of the git repo at CHANGELOG_ROOT.
 set -euo pipefail
 
 die() {
@@ -31,7 +32,7 @@ usage() {
   exit 2
 }
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="${CHANGELOG_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 file="${CHANGELOG:-$root/CHANGELOG.md}"
 fragdir="${CHANGELOG_DIR:-$root/changelog.d}"
 [ -f "$file" ] || die "no changelog at $file"
@@ -49,7 +50,8 @@ case "$cmd" in
   cut | notes)
     [ $# -ge 2 ] || usage
     version="${2#v}"
-    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || die "'$2' is not a SemVer version"
+    semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+    [[ "$version" =~ $semver ]] || die "'$2' is not a SemVer version"
     ;;
   *) usage ;;
 esac
@@ -124,6 +126,7 @@ scan_fragments() {
         problem=1
         break
       fi
+      blank=0
       if [[ "$line" == "- "* ]]; then
         seen_bullet=1
       elif [ "$seen_bullet" = 0 ] || [[ "$line" != "  "* ]]; then
@@ -206,7 +209,7 @@ next_version() {
 
 # One fragment per PR merged since $1 that changed the paths after it, from the PR's title.
 from_prs() {
-  local base="$1" commit subject number title labels sec text written=0
+  local base="$1" commit subject number title breaking sec text written=0
   shift
   git rev-parse --quiet --verify "$base^{commit}" >/dev/null || die "'$base' is not a commit in this checkout"
   mkdir -p "$fragdir"
@@ -225,9 +228,10 @@ from_prs() {
     [ -z "$existing" ] || continue
     local meta
     # Title and labels in one request, so a breaking label is never lost to a failed second lookup.
-    meta="$(gh pr view "$number" "${repo[@]}" --json title,labels --jq '.title, ([.labels[].name] | join(" "))')" ||
+    meta="$(gh pr view "$number" "${repo[@]}" --json title,labels \
+      --jq '([.labels[].name | ascii_downcase] | any(. == "breaking")), .title')" ||
       die "cannot read pull request #$number; not guessing its section from the commit subject"
-    title="${meta%%$'\n'*}" labels="${meta#*$'\n'}"
+    breaking="${meta%%$'\n'*}" title="${meta#*$'\n'}"
     sec=changed
     text="$title"
     if [[ "$title" =~ ^([A-Za-z]+)(\([^\)]*\))?(!)?:\ +(.*)$ ]]; then
@@ -238,7 +242,7 @@ from_prs() {
       esac
       [ -z "${BASH_REMATCH[3]}" ] || sec=breaking
     fi
-    [[ " $(tr '[:upper:]' '[:lower:]' <<<"$labels") " != *" breaking "* ]] || sec=breaking
+    [ "$breaking" != true ] || sec=breaking
     text="$(tr '[:lower:]' '[:upper:]' <<<"${text:0:1}")${text:1}"
     printf -- '- %s (#%s)\n' "$text" "$number" >"$fragdir/$number.$sec.md"
     written=$((written + 1))
@@ -385,8 +389,14 @@ case "$cmd" in
             prev = substr(lines[i], 5); sub(/\].*/, "", prev)
           }
         }
+        # Repository base from the [Unreleased] link, else the first GitHub link in the footer.
         for (i = footer; i <= count && base == ""; i++) {
-          # Repository base from an existing GitHub link in the footer.
+          if (lines[i] ~ /^\[Unreleased\]: https:\/\/github\.com\//) {
+            base = lines[i]; sub(/^\[[^]]+\]: /, "", base)
+            split(base, p, "/"); base = p[1] "//" p[3] "/" p[4] "/" p[5]
+          }
+        }
+        for (i = footer; i <= count && base == ""; i++) {
           if (lines[i] ~ /^\[[^]]+\]: https:\/\/github\.com\//) {
             base = lines[i]; sub(/^\[[^]]+\]: /, "", base)
             split(base, p, "/"); base = p[1] "//" p[3] "/" p[4] "/" p[5]
