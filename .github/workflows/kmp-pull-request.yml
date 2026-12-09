@@ -45,6 +45,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Check the changelog tooling
+        uses: jamesarich/meshtastic-dotgithub/actions/changelog@5eb10c00311fb506882f3ff3f09fb93093eb3967 # changelog
+        with:
+          copy: packages/kmp/scripts/changelog.sh
+          changelog: packages/kmp/CHANGELOG.md
+          fragments: packages/kmp/changelog.d
+
       # The ./kotlin wrapper provisions the Toolchain and its own JDK, so there is no setup-java step. Only pull
       # requests run this build, so they save the caches too; auto would never save one.
       - name: Kotlin Toolchain setup

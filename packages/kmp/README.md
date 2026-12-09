@@ -198,6 +198,13 @@ After a deliberate API change, rewrite the baseline on a Mac and commit it, so i
 ./kotlin do updateAbi -m protobufs -m serialization
 ```
 
+## Changelog
+
+`CHANGELOG.md` covers only the KMP artifacts. The KMP release gives every merged pull request that changed a `.proto`
+or `packages/kmp` one entry from its title, cuts the version's section, adds it to the GitHub Release and opens a
+`chore(kmp): changelog X.Y.Z` pull request. A `changelog.d/<pr>.<section>.md` fragment replaces a pull request's
+title entry when the title is not enough ([changelog.d/README.md](changelog.d/README.md)).
+
 ## Publish locally
 
 `scripts/set-version.sh` needs [mikefarah `yq`](https://github.com/mikefarah/yq) v4.

@@ -86,7 +86,8 @@ jobs:
   publish-kmp:
     needs: increment_version
     permissions:
-      contents: read
+      contents: write # the KMP section of the GitHub Release
+      pull-requests: write # the KMP changelog pull request
     uses: ./.github/workflows/publish-kmp.yml
     with:
       version: ${{ needs.increment_version.outputs.new_version }}
