@@ -41,25 +41,17 @@ jobs:
     defaults:
       run:
         working-directory: packages/kmp
-    env:
-      KOTLIN_CLI_NO_WELCOME_BANNER: 1
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # The ./kotlin wrapper provisions the Toolchain and its own JDK, so there is no setup-java step.
-      - name: Point the toolchain caches at one directory
-        run: |
-          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
-          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
-
-      - name: Cache the Kotlin Toolchain and dependencies
-        uses: actions/cache@v6
+      # The ./kotlin wrapper provisions the Toolchain and its own JDK, so there is no setup-java step. Only pull
+      # requests run this build, so they save the caches too; auto would never save one.
+      - name: Kotlin Toolchain setup
+        uses: meshtastic/.github/actions/kotlin-toolchain-setup@7f368d62b3d89ec78718d46c3fac8ebcf9fc3fd7 # master
         with:
-          path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('packages/kmp/kotlin', 'packages/kmp/project.yaml', 'packages/kmp/gradle/libs.versions.toml', 'packages/kmp/*.module-template.yaml', 'packages/kmp/*/module.yaml', 'packages/kmp/plugins/*/module.yaml') }}
-          restore-keys: |
-            kotlin-${{ runner.os }}-
+          working-directory: packages/kmp
+          save: true
 
       - name: Build KMP package
         run: ./kotlin build

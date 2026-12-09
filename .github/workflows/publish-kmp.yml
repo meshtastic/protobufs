@@ -68,21 +68,15 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
           echo "TAG=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Point the toolchain caches at one directory
-        run: |
-          {
-            echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli"
-            echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared"
-            echo "MAVEN_LOCAL=$RUNNER_TEMP/m2"
-          } >> "$GITHUB_ENV"
+      - name: Stage the Maven Local directory
+        run: echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
 
-      - name: Cache the Kotlin Toolchain and dependencies
-        uses: actions/cache@v6
+      # A release reads no cache, so nothing a cache holds can reach a published artifact.
+      - name: Kotlin Toolchain setup
+        uses: meshtastic/.github/actions/kotlin-toolchain-setup@7f368d62b3d89ec78718d46c3fac8ebcf9fc3fd7 # master
         with:
-          path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('packages/kmp/kotlin', 'packages/kmp/project.yaml', 'packages/kmp/gradle/libs.versions.toml', 'packages/kmp/*.module-template.yaml', 'packages/kmp/*/module.yaml', 'packages/kmp/plugins/*/module.yaml') }}
-          restore-keys: |
-            kotlin-${{ runner.os }}-
+          working-directory: packages/kmp
+          cache: false
 
       - name: Set the version
         run: scripts/set-version.sh "${{ steps.version.outputs.VERSION }}"
