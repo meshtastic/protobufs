@@ -77,7 +77,7 @@ check() {
     fi
   done < <(lock_lines '^[0-9a-f]{64}  ')
   # shellcheck disable=SC2046 # plugin names have no spaces
-  links=$(for p in $(locked_plugins); do [ ! -d "plugins/$p" ] || find "plugins/$p" -type l; done)
+  links=$({ for p in $(locked_plugins); do [ ! -d "plugins/$p" ] || find "plugins/$p" -type l; done; [ ! -L "$self" ] || echo "$self"; })
   if [ -n "$links" ]; then
     echo "symlinks: $links" >&2
     bad=1
@@ -116,7 +116,7 @@ verify() {
   # A plugin directory upstream has but the lock leaves out was vendored and dropped from the lock by hand.
   for p in "$work"/plugins/*/; do
     p=$(basename "$p")
-    if [ -d "plugins/$p" ] && ! locked_plugins | grep -qx "$p"; then
+    if [ -d "plugins/$p" ] && ! grep -qx "$p" <<<"$(locked_plugins)"; then
       die "plugins/$p matches an upstream plugin but is not in $lock"
     fi
   done

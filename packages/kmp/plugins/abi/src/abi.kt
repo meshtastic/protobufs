@@ -74,7 +74,8 @@ fun dumpAbi(
     val missing = baselineTargets(apiDir(settings, moduleDir).resolve(klibName)) - klibs.keys
     check(missing.isEmpty()) {
         "the build has no klib for ${missing.sorted().joinToString()}, which $klibName covers. Run `./kotlin build` on " +
-            "macOS first; to drop a target on purpose, delete $klibName and run `./kotlin do updateAbi`."
+            "macOS first. To drop a target on purpose, run `./kotlin clean` and `./kotlin build` on macOS, so no stale klib " +
+            "of it remains, then delete $klibName and run `./kotlin do updateAbi`."
     }
     if (klibs.isNotEmpty()) {
         val merged = tools.createKlibDump()
@@ -152,9 +153,9 @@ private fun targetsOf(comment: String): Set<String> =
  * above it; an unmarked one inherits its parent's targets, and at the top the dump header's. A JVM dump has none.
  */
 internal fun declarations(dump: String): Map<String, Set<String>> {
-    var header = emptySet<String>()
+    // The first `// Targets:` line is the header; any later one marks the declaration after it.
+    var header: Set<String>? = null
     var pending: Set<String>? = null
-    var seenDeclaration = false
     val path = ArrayDeque<Triple<Int, String, Set<String>>>()
     val result = LinkedHashMap<String, Set<String>>()
     for (line in dump.lineSequence()) {
@@ -162,14 +163,13 @@ internal fun declarations(dump: String): Map<String, Set<String>> {
         val trimmed = line.trim()
         if (trimmed.startsWith("//")) {
             if (trimmed.startsWith(TARGETS_PREFIX)) {
-                if (seenDeclaration) pending = targetsOf(trimmed) else header = targetsOf(trimmed)
+                if (header == null) header = targetsOf(trimmed) else pending = targetsOf(trimmed)
             }
             continue
         }
-        seenDeclaration = true
         val indent = line.length - line.trimStart().length
         while (path.isNotEmpty() && path.last().first >= indent) path.removeLast()
-        val targets = pending ?: path.lastOrNull()?.third ?: header
+        val targets = pending ?: path.lastOrNull()?.third ?: header.orEmpty()
         pending = null
         val key = (path.map { it.second } + trimmed).joinToString(" > ")
         path.addLast(Triple(indent, trimmed, targets))
@@ -193,6 +193,8 @@ internal fun removedDeclarations(baseline: String, built: String): List<String> 
 fun updateAbi(settings: Settings, moduleName: String, @Input builtDir: Path, moduleDir: String) {
     val apiDir = apiDir(settings, moduleDir)
     val built = dumps(builtDir, moduleName)
+    // An empty dump means nothing was built, not that the module has no API: keep the committed baselines.
+    check(built.isNotEmpty()) { "no ABI was dumped for $moduleName: run `./kotlin build` first" }
     ownedDumps(moduleName).filter { it !in built }.forEach { apiDir.resolve(it).deleteIfExists() }
     built.forEach { (name, file) ->
         val target = apiDir.resolve(name)
