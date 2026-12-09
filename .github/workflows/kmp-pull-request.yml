@@ -46,7 +46,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Check the changelog tooling
-        uses: jamesarich/meshtastic-dotgithub/actions/changelog@18896cd49e5b8320440b6f4dc05b791d9c9f088c # changelog
+        uses: jamesarich/meshtastic-dotgithub/actions/changelog@842ac47e8dcc53e4dfb904a2f90aec53794c56d4 # changelog
         with:
           copy: packages/kmp/scripts/changelog.sh
           changelog: packages/kmp/CHANGELOG.md
