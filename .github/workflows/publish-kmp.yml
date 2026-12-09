@@ -51,6 +51,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A branch may dry-run; only master or a release tag may publish.
+      - name: Publish from master or a tag only
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/tags/v') }}
+        working-directory: .
+        run: |
+          echo "::error::$GITHUB_REF may only dry-run; publish from master or a v* tag"
+          exit 1
+
       - name: Determine version
         id: version
         working-directory: .
