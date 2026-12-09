@@ -3,6 +3,7 @@ syntax = "proto3";
 package meshtastic;
 
 import "meshtastic/config.proto";
+import "meshtastic/field_metadata.proto";
 import "meshtastic/module_config.proto";
 
 option csharp_namespace = "Meshtastic.Protobufs";
@@ -90,7 +91,10 @@ message LocalModuleConfig {
    * The part of the config that is specific to the RangeTest module
    * Deprecated in 2.8: the Range Test module is compiled out of every firmware target.
    */
-  ModuleConfig.RangeTestConfig range_test = 5 [deprecated = true];
+  ModuleConfig.RangeTestConfig range_test = 5 [
+    deprecated = true,
+    (meshtastic.field_metadata) = {deprecated_since: "2.8.0"}
+  ];
 
   /*
    * The part of the config that is specific to the Telemetry module

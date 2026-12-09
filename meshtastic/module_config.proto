@@ -1359,7 +1359,10 @@ message ModuleConfig {
     /*
      * Deprecated in 2.8: the Range Test module is compiled out of every firmware target.
      */
-    RangeTestConfig range_test = 5 [deprecated = true];
+    RangeTestConfig range_test = 5 [
+      deprecated = true,
+      (meshtastic.field_metadata) = {deprecated_since: "2.8.0"}
+    ];
 
     /*
      * TODO: REPLACE

@@ -112,7 +112,10 @@ message AdminMessage {
     /*
      * Deprecated in 2.8: the Range Test module is compiled out of every firmware target.
      */
-    RANGETEST_CONFIG = 4 [deprecated = true];
+    RANGETEST_CONFIG = 4 [
+      deprecated = true,
+      (meshtastic.enum_value_metadata) = {deprecated_since: "2.8.0"}
+    ];
 
     /*
      * TODO: REPLACE
