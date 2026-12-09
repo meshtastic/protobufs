@@ -36,7 +36,7 @@ permissions:
 
 jobs:
   codegen:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       version: ${{ steps.version.outputs.VERSION }}
       tag: ${{ steps.version.outputs.TAG }}
@@ -67,6 +67,13 @@ jobs:
         with:
           github_token: ${{ github.token }}
 
+      # buf.gen.yaml runs the field-metadata plugin via `go run`, so Go must be
+      # on PATH. (`go-version-file` pins it to the plugin module's go directive.)
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/protoc-gen-fieldmeta/go.mod
+
       - name: Generate protobuf code
         run: buf generate
 
@@ -83,7 +90,12 @@ jobs:
             echo "No '*_pb.ts' files found in '$src_dir'. 'buf generate' may have produced no TypeScript files or changed their naming." >&2
             exit 1
           fi
+          if [ ! -f "$src_dir/field_metadata_registry.ts" ]; then
+            echo "Expected 'field_metadata_registry.ts' (field-metadata plugin output) not found in '$src_dir'. The protoc-gen-fieldmeta target may have failed; mod.ts re-exports it as 'FieldMeta'." >&2
+            exit 1
+          fi
           mv "$src_dir"/*_pb.ts "$dest_dir"/
+          mv "$src_dir"/field_metadata_registry.ts "$dest_dir"/
       - name: Show generated files
         run: |
           echo "=== packages/ts contents ==="
@@ -108,7 +120,7 @@ jobs:
           path: packages/ts
 
   build-typescript:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: codegen
     steps:
       - name: Download TypeScript code
@@ -127,7 +139,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
 
       - name: Install dependencies
         run: npm install
@@ -160,7 +172,7 @@ jobs:
             LICENSE
             README.md
   create-release-zips:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: [codegen, build-typescript]
     steps:
       - name: Download NPM package
@@ -187,7 +199,7 @@ jobs:
             meshtastic-protobufs-npm.zip
             meshtastic-protobufs-jsr.zip
   upload-release-assets:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: [codegen, create-release-zips]
     if: ${{ !inputs.dry_run }}
     steps:
@@ -204,7 +216,7 @@ jobs:
             meshtastic-protobufs-npm.zip
             meshtastic-protobufs-jsr.zip
   push-buf-registry:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: codegen
     if: ${{ !inputs.dry_run }}
     steps:
@@ -222,7 +234,7 @@ jobs:
         run: buf push --tag ${{ needs.codegen.outputs.tag }}
 
   publish-npm:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: [codegen, build-typescript]
     if: ${{ !inputs.dry_run }}
     steps:
@@ -234,7 +246,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           registry-url: "https://registry.npmjs.org"
 
       - name: Publish to NPM
@@ -243,7 +255,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-jsr:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: [codegen, build-typescript]
     if: ${{ !inputs.dry_run }}
     permissions:
@@ -258,7 +270,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
 
       - name: Publish to JSR
         run: npx jsr publish --allow-dirty

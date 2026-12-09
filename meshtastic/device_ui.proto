@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package meshtastic;
 
+import "meshtastic/field_metadata.proto";
+
 option csharp_namespace = "Meshtastic.Protobufs";
 option go_package = "github.com/meshtastic/go/generated";
 option java_outer_classname = "DeviceUIProtos";
@@ -33,7 +35,7 @@ message DeviceUIConfig {
    */
   bool screen_lock = 4;
   bool settings_lock = 5;
-  uint32 pin_code = 6;
+  uint32 pin_code = 6 [(meshtastic.field_metadata) = {sensitive: true}];
 
   /*
    * Color theme
@@ -93,6 +95,28 @@ message DeviceUIConfig {
    * How the GPS coordinates are formatted on the OLED screen.
    */
   GpsCoordinateFormat gps_format = 19;
+
+  /*
+   * How the keyboard backlight behaves, on devices that have one.
+   */
+  KeyboardBacklightMode keyboard_backlight = 20;
+
+  enum KeyboardBacklightMode {
+    /*
+     * Off, until turned on from the keyboard or the menu.
+     */
+    OFF = 0;
+
+    /*
+     * On while the screen is on.
+     */
+    ON = 1;
+
+    /*
+     * On at each key press, off again after a few seconds without one.
+     */
+    WHILE_TYPING = 2;
+  }
 
   /*
    * How the GPS coordinates are displayed on the OLED screen.
@@ -376,6 +400,16 @@ enum Language {
    * Danish
    */
   DANISH = 19;
+
+  /*
+   * Hungarian
+   */
+  HUNGARIAN = 20;
+
+  /*
+   * Azerbaijani
+   */
+  AZERBAIJANI = 21;
 
   /*
    * Simplified Chinese (experimental)
