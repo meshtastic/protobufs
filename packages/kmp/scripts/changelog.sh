@@ -11,6 +11,11 @@
 #       title: a Conventional feat is added, fix fixed, a ! or a "breaking" label breaking, anything else
 #       changed. A PR that already has a <number>.<section>.md fragment is skipped. Needs gh and a checkout
 #       with history back to <ref>; GITHUB_REPOSITORY names the repo when gh cannot infer it.
+#   scripts/changelog.sh next [<ref>]
+#       print the version after the newest released one: breaking if [Unreleased] (fragments included) has
+#       Breaking or Removed entries, added if Added or Deprecated, otherwise a patch. A committed *.api dump
+#       changed since <ref> (default: the newest version's tag, if it exists) is a floor: a removed line is
+#       breaking, an added line added. Before 1.0 breaking bumps the minor and added the patch.
 #
 # Every other line of the file is left byte-for-byte as it was. CHANGELOG defaults to the
 # CHANGELOG.md beside this script's parent directory, CHANGELOG_DIR to changelog.d beside it.
@@ -22,7 +27,7 @@ die() {
 }
 
 usage() {
-  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -40,6 +45,7 @@ version=""
 case "$cmd" in
   fold | preview | check) [ $# -eq 1 ] || usage ;;
   from-prs) [ $# -ge 2 ] || usage ;;
+  next) [ $# -le 2 ] || usage ;;
   cut | notes)
     [ $# -ge 2 ] || usage
     version="${2#v}"
@@ -138,6 +144,64 @@ scan_fragments() {
     frag_sections+=("$sec")
   done < <(LC_ALL=C find "$fragdir" -maxdepth 1 -type f | LC_ALL=C sort)
   return "$bad"
+}
+
+# The bump an [Unreleased] body asks for: 2 breaking, 1 added, 0 a patch, -1 nothing to release.
+unreleased_level() {
+  awk '
+    /^### / { h = tolower(substr($0, 5)); next }
+    /^- / {
+      if (h == "breaking" || h == "removed" || index($0, "**BREAKING**")) l = 2
+      else if ((h == "added" || h == "deprecated") && l < 1) l = 1
+      else if (l < 0) l = 0
+    }
+    BEGIN { l = -1 }
+    END { print l }
+  '
+}
+
+# The bump the committed ABI dumps ask for since $1: 2 a removed or changed declaration, 1 only added ones.
+abi_level() {
+  git -C "$root" diff --no-color --unified=0 "$1" -- ':(glob)**/*.api' |
+    awk '
+      /^(\+\+\+|---) / { next }
+      /^[+-][[:space:]]*(\/\/.*)?$/ { next }
+      /^-/ { l = 2 }
+      /^\+/ && l < 1 { l = 1 }
+      END { print l + 0 }
+    '
+}
+
+next_version() {
+  local ref="$1" prev level abi major minor patch
+  prev="$(awk '/^## \[/ && $0 !~ /^## \[Unreleased\]/ { v = substr($0, 5); sub(/\].*/, "", v); print v; exit }' "$file")"
+  [ -n "$prev" ] || prev=0.0.0
+  [[ "$prev" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]] || die "the newest version in $file, '$prev', is not SemVer"
+  major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
+  scan_fragments || die "fix the fragments above"
+  # A global, so the EXIT trap still sees it after this function returns.
+  next_src="$file"
+  if [ ${#frag_paths[@]} -gt 0 ]; then
+    next_src="$(mktemp)"
+    trap 'rm -f "$next_src"' EXIT
+    render_fold "$next_src"
+  fi
+  level="$( (section Unreleased "$next_src" || true) | unreleased_level)"
+  [ "$level" -ge 0 ] || die "[Unreleased] in $file has no entries to release"
+  [ -n "$ref" ] || { git -C "$root" rev-parse --quiet --verify "v$prev^{commit}" >/dev/null && ref="v$prev"; } || true
+  if [ -n "$ref" ]; then
+    abi="$(abi_level "$ref")"
+    if [ "$abi" -gt "$level" ]; then
+      echo "changelog.sh: the API dumps changed since $ref more than [Unreleased] says; bumping for that" >&2
+      level="$abi"
+    fi
+  fi
+  if [ "$major" = 0 ]; then level=$((level - 1)); fi
+  case "$level" in
+    2) echo "$((major + 1)).0.0" ;;
+    1) echo "$major.$((minor + 1)).0" ;;
+    *) echo "$major.$minor.$((patch + 1))" ;;
+  esac
 }
 
 # One fragment per PR merged since $1 that changed the paths after it, from the PR's title.
@@ -293,6 +357,10 @@ case "$cmd" in
 
   from-prs)
     from_prs "${@:2}"
+    ;;
+
+  next)
+    next_version "${2:-}"
     ;;
 
   cut)

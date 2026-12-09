@@ -101,7 +101,7 @@ jobs:
       # stand-in Portal with a throwaway key, so a dry run reads no secrets.
       - name: Stage and check the Maven Central publication
         id: maven
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@752d3c9309bef382a315a5d8b1782c8a211674a5 # kotlin-toolchain-publish
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@18896cd49e5b8320440b6f4dc05b791d9c9f088c # kotlin-toolchain-publish
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ !inputs.dry_run && secrets.MAVEN_SIGNING_KEY || '' }}
         with:
@@ -122,7 +122,7 @@ jobs:
       # makes the GitHub Release before this runs, so only repo1 marks a version already uploaded.
       - name: Upload to Maven Central
         id: upload
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@752d3c9309bef382a315a5d8b1782c8a211674a5 # kotlin-toolchain-publish
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@18896cd49e5b8320440b6f4dc05b791d9c9f088c # kotlin-toolchain-publish
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
           KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
@@ -188,7 +188,7 @@ jobs:
 
       - name: Dry-run verdict
         if: ${{ inputs.dry_run }}
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@752d3c9309bef382a315a5d8b1782c8a211674a5 # kotlin-toolchain-publish
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@18896cd49e5b8320440b6f4dc05b791d9c9f088c # kotlin-toolchain-publish
         with:
           phase: verdict
           version: ${{ steps.version.outputs.VERSION }}
