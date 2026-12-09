@@ -94,8 +94,8 @@ jobs:
       - name: Refuse a -SNAPSHOT dependency
         run: scripts/release-checks.sh no-snapshots "${{ steps.version.outputs.VERSION }}"
 
-      # Toolchain 0.14.1 stages protobufs-wasmjs and protobufs-wasmwasi; a release under those ids strands consumers.
-      # A tag stays green and publishes nothing until a wrapper that stages -wasm-js and -wasm-wasi lands.
+      # Toolchains before 0.15.0 stage protobufs-wasmjs and protobufs-wasmwasi; a release under those ids strands consumers,
+      # so on such a wrapper a tag stays green and publishes nothing.
       - name: Check the wasm artifact ids
         id: wasm
         run: |

@@ -5,7 +5,7 @@
 #       Fail if any POM or Gradle module staged in $MAVEN_LOCAL (default ~/.m2/repository) for <version> depends on a -SNAPSHOT.
 #   scripts/release-checks.sh wasm-ids <version>
 #       Fail unless $MAVEN_LOCAL stages protobufs-wasm-js, protobufs-wasm-wasi and the serialization pair for <version>, the ids consumers resolve.
-#       Kotlin Toolchain 0.14.1 stages the -wasmjs and -wasmwasi spellings instead.
+#       Toolchains before 0.15.0 stage the -wasmjs and -wasmwasi spellings instead.
 set -euo pipefail
 
 die() {

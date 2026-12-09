@@ -81,8 +81,8 @@ jobs:
           echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
           KOTLIN_CLI_JAVA_OPTIONS="-Dmaven.repo.local=$RUNNER_TEMP/m2" ./kotlin publish mavenLocal
 
-      # Toolchain 0.14.1 stages protobufs-wasmjs and protobufs-wasmwasi; a snapshot under those ids would
-      # strand consumers, so none is published until a wrapper that stages -wasm-js and -wasm-wasi lands.
+      # Toolchains before 0.15.0 stage protobufs-wasmjs and protobufs-wasmwasi; a snapshot under those ids would
+      # strand consumers, so on such a wrapper none is published.
       - name: Check the wasm artifact ids
         id: wasm
         run: |
