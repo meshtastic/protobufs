@@ -542,7 +542,7 @@ message ModuleConfig {
        */
       VE_DIRECT = 7 [
         deprecated = true,
-        (meshtastic.enum_value_metadata) = {description: "Never implemented in firmware. Selecting this mode has no effect."}
+        (meshtastic.enum_value_metadata) = {description: "Never implemented in firmware. Data received on the serial port is still sent to the mesh, but messages from other nodes are not written to it."}
       ];
       // Used to configure and view some parameters of MeshSolar.
       // https://heltec.org/project/meshsolar/
@@ -552,12 +552,15 @@ message ModuleConfig {
        * similar. Includes other packets, as against LOGTEXT's text only.
        *
        * Never implemented. Added 2026-01-11; SerialModule has no LOG branch, so
-       * the port opens at the configured baud and stays silent. No
-       * `deprecated_since`, for the reason given on VE_DIRECT.
+       * on hardware builds it falls through to the catch-all: bytes received on
+       * the serial port are still sent to the mesh, and `echo` still writes this
+       * node's own packets to TX, but no mesh traffic is logged. The same holds
+       * for VE_DIRECT and LOGTEXT. No `deprecated_since`, for the reason given
+       * on VE_DIRECT.
        */
       LOG = 9 [
         deprecated = true,
-        (meshtastic.enum_value_metadata) = {description: "Never implemented in firmware. Selecting this mode has no effect."}
+        (meshtastic.enum_value_metadata) = {description: "Never implemented in firmware. Data received on the serial port is still sent to the mesh, but messages from other nodes are not written to it."}
       ];
       /*
        * Text only (channel & DM), as against LOG's every packet.
@@ -566,7 +569,7 @@ message ModuleConfig {
        */
       LOGTEXT = 10 [
         deprecated = true,
-        (meshtastic.enum_value_metadata) = {description: "Never implemented in firmware. Selecting this mode has no effect."}
+        (meshtastic.enum_value_metadata) = {description: "Never implemented in firmware. Data received on the serial port is still sent to the mesh, but messages from other nodes are not written to it."}
       ];
       /*
        * Modbus-RTU master, polls an RS485 sensor and sends telemetry.
