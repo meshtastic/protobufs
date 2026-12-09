@@ -45,6 +45,8 @@ jobs:
     permissions:
       contents: write # the KMP section of the GitHub Release
       pull-requests: write # the changelog pull request
+      id-token: write # attestation
+      attestations: write
     defaults:
       run:
         working-directory: packages/kmp
@@ -79,9 +81,6 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
           echo "TAG=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Stage the Maven Local directory
-        run: echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
-
       # A release reads no cache, so nothing a cache holds can reach a published artifact.
       - name: Kotlin Toolchain setup
         uses: meshtastic/.github/actions/kotlin-toolchain-setup@7f368d62b3d89ec78718d46c3fac8ebcf9fc3fd7 # master
@@ -98,41 +97,50 @@ jobs:
       - name: API compatibility check
         run: ./kotlin check abi -m protobufs -m serialization
 
-      # The Toolchain never signs a Maven Local publication; signing happens on the Central upload.
-      - name: Stage artifacts locally
-        run: KOTLIN_CLI_JAVA_OPTIONS="-Dmaven.repo.local=$MAVEN_LOCAL" ./kotlin publish mavenLocal
+      # Stages both modules, runs the publication gates and, on a dry run, rehearses the upload against a local
+      # stand-in Portal with a throwaway key, so a dry run reads no secrets.
+      - name: Stage and check the Maven Central publication
+        id: maven
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@752d3c9309bef382a315a5d8b1782c8a211674a5 # kotlin-toolchain-publish
+        env:
+          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ !inputs.dry_run && secrets.MAVEN_SIGNING_KEY || '' }}
+        with:
+          phase: check
+          version: ${{ steps.version.outputs.VERSION }}
+          modules: protobufs serialization
+          wasm-ids: protobufs-wasm-js protobufs-wasm-wasi protobufs-serialization-wasm-js protobufs-serialization-wasm-wasi
+          dry-run: ${{ inputs.dry_run || false }}
+          working-directory: packages/kmp
 
-      - name: Refuse a -SNAPSHOT dependency
-        run: scripts/release-checks.sh no-snapshots "${{ steps.version.outputs.VERSION }}"
+      - name: Attest the staged artifacts
+        if: ${{ !inputs.dry_run }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.maven.outputs.attestation }}/*
 
-      # Toolchains before 0.15.0 stage protobufs-wasmjs and protobufs-wasmwasi; a release under those ids strands consumers,
-      # so on such a wrapper a tag stays green and publishes nothing.
-      - name: Check the wasm artifact ids
-        id: wasm
-        run: |
-          if scripts/release-checks.sh wasm-ids "${{ steps.version.outputs.VERSION }}"; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Not publishing: this Toolchain stages the wasm artifacts as -wasmjs and -wasmwasi. Release again once the wrapper stages -wasm-js and -wasm-wasi."
-          fi
-
-      # publishingMode is manual: the upload waits in the Central Portal to be released by hand.
-      - name: Publish to Maven Central
-        id: publish
-        if: ${{ !inputs.dry_run && steps.wasm.outputs.publish == 'true' }}
+      # publishingMode is manual: each module's upload waits in the Central Portal to be released by hand. create_tag.yml
+      # makes the GitHub Release before this runs, so only repo1 marks a version already uploaded.
+      - name: Upload to Maven Central
+        id: upload
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@752d3c9309bef382a315a5d8b1782c8a211674a5 # kotlin-toolchain-publish
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
           KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-        run: ./kotlin publish mavenCentral
+        with:
+          phase: upload
+          version: ${{ steps.version.outputs.VERSION }}
+          jvm-artifact: protobufs-jvm
+          release-marker: false
+          dry-run: ${{ inputs.dry_run || false }}
+          working-directory: packages/kmp
 
       # Every pull request merged since the last tag that changed the KMP build gets an entry from its title, unless a
       # changelog.d fragment carries its number; the fragments then fold into this version's section. Nothing here can
       # fail a release that already published.
       - name: Write the KMP changelog section
         id: changelog
-        if: ${{ inputs.dry_run || steps.publish.outcome == 'success' }}
+        if: ${{ inputs.dry_run || (steps.upload.outcome == 'success' && steps.upload.outputs.uploaded != 'true') }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -177,3 +185,11 @@ jobs:
           title: 'chore(kmp): changelog ${{ steps.version.outputs.VERSION }}'
           body: |
             The KMP release of ${{ steps.version.outputs.TAG }} folded its changelog: one entry per merged pull request that changed the KMP build, from its title unless a `packages/kmp/changelog.d` fragment carried its number. The same section is on the GitHub Release.
+
+      - name: Dry-run verdict
+        if: ${{ inputs.dry_run }}
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-publish@752d3c9309bef382a315a5d8b1782c8a211674a5 # kotlin-toolchain-publish
+        with:
+          phase: verdict
+          version: ${{ steps.version.outputs.VERSION }}
+          refused: ${{ steps.maven.outputs.refused }}
