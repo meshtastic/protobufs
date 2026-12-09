@@ -42,8 +42,9 @@ jobs:
         run: |
           lock=plugins/toolchain-plugins.lock
           before=$(sed -n 's/^ref //p' "$lock")
-          after=$(git ls-remote --tags --refs https://github.com/meshtastic/toolchain-plugins 'v*' \
-            | sed 's|.*refs/tags/||' | grep -xE 'v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -1)
+          # A failed query fails the step; only a successful one with no release tag reads as current.
+          tags=$(git ls-remote --tags --refs https://github.com/meshtastic/toolchain-plugins 'v*')
+          after=$(printf '%s\n' "$tags" | sed 's|.*refs/tags/||' | grep -xE 'v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -1 || true)
           # Only a lock on an older release tag moves: a commit pin or a newer prerelease stays put.
           if [ -z "$after" ] || ! printf '%s\n' "$before" | grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+' \
             || [ "$(printf '%s\n%s\n' "$before" "$after" | sort -V | tail -1)" = "$before" ]; then

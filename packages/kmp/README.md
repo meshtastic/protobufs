@@ -185,7 +185,8 @@ the Kotlin/Native toolchain; a cold build of every target takes tens of minutes.
 [meshtastic/toolchain-plugins](https://github.com/meshtastic/toolchain-plugins) with `additionsAllowed`, fails only
 when the baseline has a declaration the build no longer does, on any target, so a `.proto` change that adds a field
 needs no baseline update and no Mac; a removed, renamed or retyped field fails. The check reads every target's
-klib, so run it on a Mac after `./kotlin build`:
+klib, so run it on a Mac after `./kotlin build`. After removing a target from `module.yaml`, run `./kotlin clean`
+first, or the check still reads that target's old klib:
 
 ```bash
 ./kotlin check abi -m protobufs -m serialization
@@ -198,6 +199,8 @@ After a deliberate API change, rewrite the baseline on a Mac and commit it, so i
 ```
 
 ## Publish locally
+
+`scripts/set-version.sh` needs [mikefarah `yq`](https://github.com/mikefarah/yq) v4.
 
 ```bash
 scripts/set-version.sh 2.7.23
