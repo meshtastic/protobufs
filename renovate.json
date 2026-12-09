@@ -14,6 +14,13 @@
       "automerge": true
     },
     {
+      "description": "The custom regex manager below tracks the buf CLI version as bufbuild/buf. The built-in github-actions manager also reads the same `with: version:` line as buf, which opened a duplicate PR for every release.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["uses-with"],
+      "matchDepNames": ["buf"],
+      "enabled": false
+    },
+    {
       "description": "Workflow changes keep a human review. Must stay after the baseline: the last matching rule wins.",
       "matchFileNames": [".github/**"],
       "automerge": false
