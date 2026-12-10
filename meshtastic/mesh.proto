@@ -1003,7 +1003,7 @@ enum HardwareModel {
    * M5Stack SolarNode
    */
   M5STACK_SOLAR_NODE = 154;
-  
+
   /*
    * RAK11722, Ambiq Apollo 3
    */
