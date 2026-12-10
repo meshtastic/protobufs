@@ -102,6 +102,8 @@ scan_fragments() {
   frag_paths=()
   frag_sections=()
   [ -d "$fragdir" ] || return 0
+  # The listing is one path per line, so a newline in a name would read as two fragments.
+  [ -z "$(find "$fragdir" -maxdepth 1 -name $'*\n*' -print -quit)" ] || die "a file name in $fragdir contains a newline"
   # A listing that fails must not read as an empty directory.
   listing="$(LC_ALL=C find "$fragdir" -maxdepth 1 -type f)" || die "cannot list $fragdir"
   while IFS= read -r path; do
@@ -195,8 +197,9 @@ next_version() {
   level="$( (section Unreleased "$next_src" || true) | unreleased_level)"
   [ "$level" -ge 0 ] || die "[Unreleased] in $file has no entries to release"
   [ -n "$ref" ] || { git -C "$root" rev-parse --quiet --verify "v$prev^{commit}" >/dev/null && ref="v$prev"; } || true
-  # The newest version may be cut but never tagged (a failed release): the ABI floor is then the newest tag.
-  [ -n "$ref" ] || ref="$(git -C "$root" describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null)" || true
+  # The newest version may be cut but never tagged (a failed release): the ABI floor is then the newest
+  # stable tag, since a prerelease's API can be reverted before the release.
+  [ -n "$ref" ] || ref="$(git -C "$root" describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD 2>/dev/null)" || true
   if [ -n "$ref" ]; then
     abi="$(abi_level "$ref")"
     if [ "$abi" -gt "$level" ]; then

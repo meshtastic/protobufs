@@ -182,7 +182,7 @@ the Kotlin/Native toolchain; a cold build of every target takes tens of minutes.
 
 `api/` holds the public API of the generated code in KGP's layout: `jvm/` and `android/` dumps per module, and one
 `<module>.klib.api` merged over every klib target. `./kotlin check abi`, from the `abi` plugin vendored from
-[meshtastic/toolchain-plugins](https://github.com/meshtastic/toolchain-plugins) with `additionsAllowed`, fails only
+[meshtastic/kmp-toolchain](https://github.com/meshtastic/kmp-toolchain) with `additionsAllowed`, fails only
 when the baseline has a declaration the build no longer does, on any target, so a `.proto` change that adds a field
 needs no baseline update and no Mac; a removed, renamed or retyped field fails. The check reads every target's
 klib, so run it on a Mac after `./kotlin build`. After removing a target from `module.yaml`, run `./kotlin clean`
