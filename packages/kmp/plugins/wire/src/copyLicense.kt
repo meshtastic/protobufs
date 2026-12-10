@@ -9,7 +9,7 @@ import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
 
-/** Puts the repo's LICENSE at the root of each published module's resources, where the Gradle build put it in every jar. */
+/** Puts the repo's LICENSE at the root of each published module's resources. */
 @OptIn(ExperimentalPathApi::class)
 @TaskAction
 fun copyLicense(
