@@ -11,7 +11,7 @@ on:
         required: false
         type: string
       dry_run:
-        description: "Dry run mode - build and publish to Maven Local only"
+        description: "Dry run mode - build and stage to Maven Local only"
         required: false
         type: boolean
         default: false
@@ -25,7 +25,7 @@ on:
         required: true
         type: string
       dry_run:
-        description: "Dry run mode - build and publish to Maven Local only"
+        description: "Dry run mode - build and stage to Maven Local only"
         required: false
         type: boolean
         default: false
@@ -33,107 +33,198 @@ on:
 permissions:
   contents: read
 
+# A tag push, create_tag's call and a hand dispatch for one version run one at a time, so only one uploads.
+concurrency:
+  group: publish-kmp-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  KOTLIN_CLI_NO_WELCOME_BANNER: 1
+
 jobs:
-  build-kmp:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.VERSION }}
-      tag: ${{ steps.version.outputs.TAG }}
+  # One macOS job: the Toolchain builds Apple targets only on a Mac, so a Linux build would publish
+  # a release without the Apple artifacts. The build, the staged check and the upload share its checkout.
+  publish-kmp:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write # the KMP section of the GitHub Release
+      pull-requests: write # the changelog pull request
+      id-token: write # attestation
+      attestations: write
+    defaults:
+      run:
+        working-directory: packages/kmp
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
+      # A branch may dry-run; only master or a release tag may publish.
+      - name: Publish from master or a tag only
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/master' && !startsWith(github.ref, 'refs/tags/v') }}
+        working-directory: .
+        run: |
+          echo "::error::$GITHUB_REF may only dry-run; publish from master or a v* tag"
+          exit 1
+
       - name: Determine version
         id: version
+        working-directory: .
+        env:
+          REQUESTED: ${{ inputs.version || '' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
         run: |
           set -euo pipefail
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            TAG="${{ github.ref_name }}"
-          elif [ -n "${{ inputs.version || '' }}" ]; then
-            TAG="${{ inputs.version }}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          elif [ -n "$REQUESTED" ]; then
+            TAG="$REQUESTED"
           else
             echo "No tag ref and no 'version' input. Provide a tag or pass inputs.version." >&2
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v1.2.3"
+            exit 1
+          fi
+          # A real publish ships a version that is tagged, so a mistyped dispatch cannot release an untagged one.
+          if [ "$DRY_RUN" != true ] && ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::$TAG is not a tag; cut the release first"
             exit 1
           fi
           VERSION="${TAG#v}"
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
           echo "TAG=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Setup Java
-        uses: actions/setup-java@v6
+      # A release reads no cache, so nothing a cache holds can reach a published artifact.
+      - name: Kotlin Toolchain setup
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@e5ce25edc9420159673b72b1eb754615dda74501 # main
         with:
-          distribution: temurin
-          java-version: "25"
+          working-directory: packages/kmp
+          cache: false
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          # Drop the action's default `tools` package. SDK Tools is obsolete and is no
-          # longer served reliably, so sdkmanager intermittently fails the job with
-          # "Failed to find package 'tools'" before Gradle ever runs.
-          packages: platform-tools
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      - name: Cache Konan (Kotlin/Native toolchain)
-        uses: actions/cache@v6
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('packages/kmp/build.gradle.kts', 'packages/kmp/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            konan-${{ runner.os }}-
+      - name: Set the version
+        run: scripts/set-version.sh "${{ steps.version.outputs.VERSION }}"
 
       - name: Build KMP package
-        run: packages/kmp/gradlew --no-daemon -p packages/kmp clean build -PVERSION_NAME=${{ steps.version.outputs.VERSION }}
+        run: ./kotlin build
 
-      - name: Publish to Maven Local
-        run: packages/kmp/gradlew --no-daemon -p packages/kmp publishToMavenLocal -PVERSION_NAME=${{ steps.version.outputs.VERSION }}
+      - name: API compatibility check
+        run: ./kotlin check abi -m protobufs -m serialization
 
-  publish-kmp:
-    runs-on: ubuntu-latest
-    needs: build-kmp
-    if: ${{ !inputs.dry_run }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          # Drop the action's default `tools` package. SDK Tools is obsolete and is no
-          # longer served reliably, so sdkmanager intermittently fails the job with
-          # "Failed to find package 'tools'" before Gradle ever runs.
-          packages: platform-tools
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      - name: Cache Konan (Kotlin/Native toolchain)
-        uses: actions/cache@v6
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('packages/kmp/build.gradle.kts', 'packages/kmp/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            konan-${{ runner.os }}-
-
-      - name: Publish to Maven Central
+      # Stages both modules, runs the publication gates and, on a dry run, rehearses the upload against a local
+      # stand-in Portal with a throwaway key, so a dry run reads no secrets.
+      - name: Stage and check the Maven Central publication
+        id: maven
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@e5ce25edc9420159673b72b1eb754615dda74501 # main
         env:
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_SIGNING_KEY }}
-        run: packages/kmp/gradlew --no-daemon -p packages/kmp publishAllPublicationsToMavenCentralRepository -PVERSION_NAME=${{ needs.build-kmp.outputs.version }}
+          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ !inputs.dry_run && secrets.MAVEN_SIGNING_KEY || '' }}
+        with:
+          phase: check
+          version: ${{ steps.version.outputs.VERSION }}
+          modules: protobufs serialization
+          wasm-ids: protobufs-wasm-js protobufs-wasm-wasi protobufs-serialization-wasm-js protobufs-serialization-wasm-wasi
+          dry-run: ${{ inputs.dry_run || false }}
+          working-directory: packages/kmp
+
+      - name: Attest the staged artifacts
+        if: ${{ !inputs.dry_run }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.maven.outputs.attestation }}/*
+
+      # publishingMode stays manual: both deployments stop at VALIDATED, and the action publishes both once they match
+      # the checked bundles. create_tag.yml
+      # makes the GitHub Release before this runs, so only repo1 marks a version already uploaded.
+      - name: Upload to Maven Central
+        id: upload
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@e5ce25edc9420159673b72b1eb754615dda74501 # main
+        env:
+          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ !inputs.dry_run && secrets.MAVEN_SIGNING_KEY || '' }}
+          KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_USERNAME: ${{ !inputs.dry_run && secrets.MAVEN_CENTRAL_USERNAME || '' }}
+          KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_PASSWORD: ${{ !inputs.dry_run && secrets.MAVEN_CENTRAL_PASSWORD || '' }}
+        with:
+          phase: upload
+          version: ${{ steps.version.outputs.VERSION }}
+          jvm-artifact: protobufs-jvm,protobufs-serialization-jvm
+          release-marker: false
+          dry-run: ${{ inputs.dry_run || false }}
+          working-directory: packages/kmp
+
+      # Every pull request merged since the last tag that changed the KMP build gets an entry from its title, unless a
+      # changelog.d fragment carries its number; the fragments then fold into this version's section. Nothing here can
+      # fail a release that already published.
+      - name: Write the KMP changelog section
+        id: changelog
+        if: ${{ inputs.dry_run || steps.upload.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.VERSION }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'master' }}
+        run: |
+          # A re-run of a published version writes the section only if it never landed on the default branch.
+          git fetch -q origin "$DEFAULT_BRANCH"
+          if git show FETCH_HEAD:packages/kmp/CHANGELOG.md | grep -q "^## \[$V\]"; then
+            echo "::notice::CHANGELOG.md on $DEFAULT_BRANCH already has $V"
+            exit 0
+          fi
+          # An unmerged changelog PR still holds the last release's fragments, which this cut would fold again.
+          open=$(gh pr list --state open --limit 500 --json headRefName --jq '[.[].headRefName | select(startswith("kmp-changelog/"))] | join(" ")')
+          if [ -n "$open" ]; then
+            echo "::error::merge or close the open changelog pull request ($open) first, then re-run this workflow"
+            exit 1
+          fi
+          prev=$(git describe --tags --abbrev=0 --match 'v*' --exclude "v$V" HEAD)
+          scripts/changelog.sh from-prs "$prev" ':(top)meshtastic' ':(top)nanopb.proto' ':(top)packages/kmp' \
+            ':(top,exclude)packages/kmp/CHANGELOG.md' ':(top,exclude)packages/kmp/changelog.d'
+          preview=$(scripts/changelog.sh preview) || { echo "::error::changelog.sh preview failed"; exit 1; }
+          if ! grep -q '^- ' <<<"$preview"; then
+            echo "::notice::no pull request since $prev changed the KMP build; no changelog section"
+            exit 0
+          fi
+          scripts/changelog.sh cut "$V"
+          scripts/changelog.sh notes "$V" | tee "$RUNNER_TEMP/kmp-notes.md"
+          echo "cut=true" >> "$GITHUB_OUTPUT"
+
+      - name: Add the KMP section to the GitHub Release
+        if: ${{ !inputs.dry_run && steps.changelog.outputs.cut == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.TAG }}
+        run: |
+          gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/release-body.md"
+          # Replace a section an earlier attempt added, so a re-run never doubles it.
+          awk '/^## Kotlin Multiplatform$/ { exit } { print }' "$RUNNER_TEMP/release-body.md" > "$RUNNER_TEMP/release-body.new"
+          mv "$RUNNER_TEMP/release-body.new" "$RUNNER_TEMP/release-body.md"
+          { printf '\n\n## Kotlin Multiplatform\n\n'; cat "$RUNNER_TEMP/kmp-notes.md"; } >> "$RUNNER_TEMP/release-body.md"
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-body.md"
+
+      # A pull request opened with the workflow's token starts no checks by itself: close and reopen it to run them.
+      - name: Open the changelog pull request
+        if: ${{ !inputs.dry_run && steps.changelog.outputs.cut == 'true' }}
+        continue-on-error: true
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          add-paths: |
+            packages/kmp/CHANGELOG.md
+            packages/kmp/changelog.d
+          base: ${{ github.event.repository.default_branch || 'master' }}
+          branch: kmp-changelog/${{ steps.version.outputs.TAG }}
+          delete-branch: true
+          author: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
+          commit-message: 'chore(kmp): changelog ${{ steps.version.outputs.VERSION }}'
+          title: 'chore(kmp): changelog ${{ steps.version.outputs.VERSION }}'
+          body: |
+            The KMP release of ${{ steps.version.outputs.TAG }} folded its changelog: one entry per merged pull request that changed the KMP build, from its title unless a `packages/kmp/changelog.d` fragment carried its number. The same section is on the GitHub Release.
+
+      - name: Dry-run verdict
+        if: ${{ inputs.dry_run }}
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@e5ce25edc9420159673b72b1eb754615dda74501 # main
+        with:
+          phase: verdict
+          version: ${{ steps.version.outputs.VERSION }}
+          refused: ${{ steps.maven.outputs.refused }}${{ steps.changelog.outcome == 'failure' && ' changelog' || '' }}
