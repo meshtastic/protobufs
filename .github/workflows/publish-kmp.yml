@@ -100,7 +100,7 @@ jobs:
 
       # A release reads no cache, so nothing a cache holds can reach a published artifact.
       - name: Kotlin Toolchain setup
-        uses: meshtastic/.github/actions/kotlin-toolchain-setup@7f368d62b3d89ec78718d46c3fac8ebcf9fc3fd7 # master
+        uses: meshtastic/.github/actions/kotlin-toolchain-setup@5220aa317452b44d0a9f92ebe89ca412e35a920c # master
         with:
           working-directory: packages/kmp
           cache: false
@@ -118,7 +118,7 @@ jobs:
       # stand-in Portal with a throwaway key, so a dry run reads no secrets.
       - name: Stage and check the Maven Central publication
         id: maven
-        uses: meshtastic/.github/actions/kotlin-toolchain-publish@09a16d4a4a6d887ffd755201429bfb948ed3f6f5 # kotlin-toolchain-publish
+        uses: meshtastic/.github/actions/kotlin-toolchain-publish@5220aa317452b44d0a9f92ebe89ca412e35a920c # master
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ !inputs.dry_run && secrets.MAVEN_SIGNING_KEY || '' }}
         with:
@@ -140,7 +140,7 @@ jobs:
       # makes the GitHub Release before this runs, so only repo1 marks a version already uploaded.
       - name: Upload to Maven Central
         id: upload
-        uses: meshtastic/.github/actions/kotlin-toolchain-publish@09a16d4a4a6d887ffd755201429bfb948ed3f6f5 # kotlin-toolchain-publish
+        uses: meshtastic/.github/actions/kotlin-toolchain-publish@5220aa317452b44d0a9f92ebe89ca412e35a920c # master
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ !inputs.dry_run && secrets.MAVEN_SIGNING_KEY || '' }}
           KOTLIN_TOOLCHAIN_MAVEN_CENTRAL_USERNAME: ${{ !inputs.dry_run && secrets.MAVEN_CENTRAL_USERNAME || '' }}
@@ -223,7 +223,7 @@ jobs:
 
       - name: Dry-run verdict
         if: ${{ inputs.dry_run }}
-        uses: meshtastic/.github/actions/kotlin-toolchain-publish@09a16d4a4a6d887ffd755201429bfb948ed3f6f5 # kotlin-toolchain-publish
+        uses: meshtastic/.github/actions/kotlin-toolchain-publish@5220aa317452b44d0a9f92ebe89ca412e35a920c # master
         with:
           phase: verdict
           version: ${{ steps.version.outputs.VERSION }}

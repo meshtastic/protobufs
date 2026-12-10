@@ -98,11 +98,14 @@ section() {
 frag_paths=()
 frag_sections=()
 scan_fragments() {
-  local bad=0 path base stem sec s known line seen_bullet
+  local bad=0 path base stem sec s known line seen_bullet listing
   frag_paths=()
   frag_sections=()
   [ -d "$fragdir" ] || return 0
+  # A listing that fails must not read as an empty directory.
+  listing="$(LC_ALL=C find "$fragdir" -maxdepth 1 -type f)" || die "cannot list $fragdir"
   while IFS= read -r path; do
+    [ -n "$path" ] || continue
     base="${path##*/}"
     case "$base" in README.md | .gitkeep) continue ;; esac
     stem="${base%.md}"
@@ -145,14 +148,14 @@ scan_fragments() {
     fi
     frag_paths+=("$path")
     frag_sections+=("$sec")
-  done < <(LC_ALL=C find "$fragdir" -maxdepth 1 -type f | LC_ALL=C sort)
+  done < <(printf '%s\n' "$listing" | LC_ALL=C sort)
   return "$bad"
 }
 
 # The bump an [Unreleased] body asks for: 2 breaking, 1 added, 0 a patch, -1 nothing to release.
 unreleased_level() {
   awk '
-    /^### / { h = tolower(substr($0, 5)); next }
+    /^### / { h = tolower(substr($0, 5)); sub(/[ \t]+$/, "", h); next }
     /^- / {
       if (h == "breaking" || h == "removed" || index($0, "**BREAKING**")) l = 2
       else if ((h == "added" || h == "deprecated") && l < 1) l = 1
@@ -192,6 +195,8 @@ next_version() {
   level="$( (section Unreleased "$next_src" || true) | unreleased_level)"
   [ "$level" -ge 0 ] || die "[Unreleased] in $file has no entries to release"
   [ -n "$ref" ] || { git -C "$root" rev-parse --quiet --verify "v$prev^{commit}" >/dev/null && ref="v$prev"; } || true
+  # The newest version may be cut but never tagged (a failed release): the ABI floor is then the newest tag.
+  [ -n "$ref" ] || ref="$(git -C "$root" describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null)" || true
   if [ -n "$ref" ]; then
     abi="$(abi_level "$ref")"
     if [ "$abi" -gt "$level" ]; then
@@ -228,7 +233,7 @@ from_prs() {
     [ -z "$existing" ] || continue
     local meta
     # Title and labels in one request, so a breaking label is never lost to a failed second lookup.
-    meta="$(gh pr view "$number" "${repo[@]}" --json title,labels \
+    meta="$(gh pr view "$number" ${repo[@]+"${repo[@]}"} --json title,labels \
       --jq '([.labels[].name | ascii_downcase] | any(. == "breaking")), .title')" ||
       die "cannot read pull request #$number; not guessing its section from the commit subject"
     breaking="${meta%%$'\n'*}" title="${meta#*$'\n'}"
@@ -318,6 +323,8 @@ fold() {
     echo "no changelog fragments in $fragdir"
     return 0
   fi
+  # Removing the fragments must not fail after CHANGELOG.md is replaced, or a retry folds them twice.
+  [ -w "$fragdir" ] || die "cannot remove fragments from $fragdir; nothing was changed"
   local tmp
   tmp="$(mktemp "${file}.XXXXXX")"
   # shellcheck disable=SC2064 # expand now: tmp is local to this function
