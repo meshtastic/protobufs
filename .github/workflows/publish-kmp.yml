@@ -33,6 +33,11 @@ on:
 permissions:
   contents: read
 
+# A tag push, create_tag's call and a hand dispatch for one version run one at a time, so only one uploads.
+concurrency:
+  group: publish-kmp-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
 env:
   KOTLIN_CLI_NO_WELCOME_BANNER: 1
 
@@ -67,14 +72,26 @@ jobs:
       - name: Determine version
         id: version
         working-directory: .
+        env:
+          REQUESTED: ${{ inputs.version || '' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
         run: |
           set -euo pipefail
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            TAG="${{ github.ref_name }}"
-          elif [ -n "${{ inputs.version || '' }}" ]; then
-            TAG="${{ inputs.version }}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          elif [ -n "$REQUESTED" ]; then
+            TAG="$REQUESTED"
           else
             echo "No tag ref and no 'version' input. Provide a tag or pass inputs.version." >&2
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v1.2.3"
+            exit 1
+          fi
+          # A real publish ships a version that is tagged, so a mistyped dispatch cannot release an untagged one.
+          if [ "$DRY_RUN" != true ] && ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::$TAG is not a tag; cut the release first"
             exit 1
           fi
           VERSION="${TAG#v}"
@@ -155,7 +172,7 @@ jobs:
             exit 0
           fi
           # An unmerged changelog PR still holds the last release's fragments, which this cut would fold again.
-          open=$(gh pr list --state open --json headRefName --jq '[.[].headRefName | select(startswith("kmp-changelog/"))] | join(" ")')
+          open=$(gh pr list --state open --limit 500 --json headRefName --jq '[.[].headRefName | select(startswith("kmp-changelog/"))] | join(" ")')
           if [ -n "$open" ]; then
             echo "::error::merge or close the open changelog pull request ($open) first, then re-run this workflow"
             exit 1
@@ -181,7 +198,8 @@ jobs:
         run: |
           gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/release-body.md"
           # Replace a section an earlier attempt added, so a re-run never doubles it.
-          sed -i '/^## Kotlin Multiplatform$/,$d' "$RUNNER_TEMP/release-body.md"
+          awk '/^## Kotlin Multiplatform$/ { exit } { print }' "$RUNNER_TEMP/release-body.md" > "$RUNNER_TEMP/release-body.new"
+          mv "$RUNNER_TEMP/release-body.new" "$RUNNER_TEMP/release-body.md"
           { printf '\n\n## Kotlin Multiplatform\n\n'; cat "$RUNNER_TEMP/kmp-notes.md"; } >> "$RUNNER_TEMP/release-body.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-body.md"
 
