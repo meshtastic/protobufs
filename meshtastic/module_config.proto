@@ -122,6 +122,17 @@ message ModuleConfig {
      * Settings for reporting information about our node to a map via MQTT
      */
     MapReportSettings map_report_settings = 11;
+
+    /*
+     * SENSOR role only: publish the node's own telemetry readings straight to the MQTT broker, without going on air.
+     * Needs uplink enabled on the primary channel. Readings go out at the read interval, or at the mesh interval
+     * when power saving (each upload costs a network join).
+     */
+    bool telemetry_uplink_enabled = 12 [(meshtastic.field_metadata) = {
+      label: "Telemetry Uplink"
+      description: "SENSOR role only: publish this node's telemetry readings straight to the MQTT server. Needs uplink on the primary channel. Sent at the read interval, or at the broadcast interval when power saving."
+      since_firmware: "2.8.4"
+    }];
   }
 
   /*
