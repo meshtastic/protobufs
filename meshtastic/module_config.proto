@@ -122,17 +122,6 @@ message ModuleConfig {
      * Settings for reporting information about our node to a map via MQTT
      */
     MapReportSettings map_report_settings = 11;
-
-    /*
-     * SENSOR role only: publish the node's own telemetry readings straight to the MQTT broker, without going on air.
-     * Needs uplink enabled on the primary channel. Readings go out at the read interval, or at the mesh interval
-     * when power saving (each upload costs a network join).
-     */
-    bool telemetry_uplink_enabled = 12 [(meshtastic.field_metadata) = {
-      label: "Telemetry Uplink"
-      description: "SENSOR role only: publish this node's telemetry readings straight to the MQTT server. Needs uplink on the primary channel. Sent at the read interval, or at the broadcast interval when power saving."
-      since_firmware: "2.8.4"
-    }];
   }
 
   /*
@@ -1053,6 +1042,17 @@ message ModuleConfig {
       label: "Air Quality Read Interval"
       unit: "s"
       description: "How often air quality sensors are read and stored. 0 reads at the air quality metrics interval."
+      since_firmware: "2.8.4"
+    }];
+
+    /*
+     * Interval in seconds between health sensor reads, independent of health_update_interval.
+     * 0 = read at health_update_interval.
+     */
+    uint32 health_telemetry_read_interval = 19 [(meshtastic.field_metadata) = {
+      label: "Health Read Interval"
+      unit: "s"
+      description: "How often health sensors are read and stored. 0 reads at the health metrics interval."
       since_firmware: "2.8.4"
     }];
   }

@@ -1233,6 +1233,11 @@ message TelemetryRecord {
      * Air quality Telemetry variant
      */
     AirQualityMetrics air_quality_metrics = 3;
+
+    /*
+     * Health Telemetry variant
+     */
+    HealthMetrics health_metrics = 6;
   }
 
   /*
