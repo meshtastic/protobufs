@@ -60,14 +60,16 @@ jobs:
           working-directory: packages/kmp
           save: true
 
-      - name: Build KMP package
-        run: ./kotlin build
-
       # plugins/abi is vendored from meshtastic/toolchain-plugins: change it there, then re-run the sync.
       - name: Vendored plugins match the lock and upstream
         run: scripts/sync-toolchain-plugins.sh --verify
 
       # Fails only when the baseline has a declaration the build no longer does, so a proto PR that adds a
-      # field needs no Mac to refresh the dump; a removed, renamed or retyped field fails.
-      - name: API compatibility check
-        run: ./kotlin check abi -m protobufs -m serialization
+      # field needs no Mac to refresh the dump; a removed, renamed or retyped field fails. The action compiles the
+      # generated code for every target first, as jars and debug klibs; the release klibs and the publication are
+      # built by the snapshot and publish workflows.
+      - name: Compile every target and check API compatibility
+        uses: meshtastic/.github/actions/kotlin-toolchain-abi@cb98a231270047009090fbab2cadc6877ccd7d04 # kotlin-toolchain-abi
+        with:
+          working-directory: packages/kmp
+          modules: protobufs serialization

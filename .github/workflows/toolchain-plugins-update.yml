@@ -1,11 +1,10 @@
 name: Update toolchain-plugins
 
-# Nightly: when meshtastic/toolchain-plugins has a newer release tag, re-vendors the plugins in packages/kmp/plugins/ at that tag
-# and opens a pull request. Renovate cannot do it: the sync script rewrites the plugin sources and the lock together.
+# Nightly: when meshtastic/toolchain-plugins has a newer release tag, re-vendors the plugins in packages/kmp/plugins/
+# at that tag and opens a pull request. Renovate cannot do it: the sync script rewrites the plugin sources and the lock
+# together. The steps live in meshtastic/.github's reusable workflow.
 #
-# A person merges the pull request after reading the release's changes. It uses the workflow's own token, so the
-# repository must allow Actions to create pull requests, and a pull request opened this way starts no checks by
-# itself: close it and reopen it, and they run.
+# A person merges the pull request after reading the release's changes.
 on:
   schedule:
     - cron: '53 7 * * *'
@@ -20,58 +19,9 @@ concurrency:
 
 jobs:
   update:
-    name: Re-vendor toolchain-plugins at its latest tag
-    if: github.repository_owner == 'meshtastic'
-    runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
-    defaults:
-      run:
-        working-directory: packages/kmp
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Always the default branch, so a manual run from another branch still updates it.
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-
-      - name: Sync to the latest tag
-        id: sync
-        run: |
-          lock=plugins/toolchain-plugins.lock
-          before=$(sed -n 's/^ref //p' "$lock")
-          # A failed query fails the step; only a successful one with no release tag reads as current.
-          tags=$(git ls-remote --tags --refs https://github.com/meshtastic/toolchain-plugins 'v*')
-          after=$(printf '%s\n' "$tags" | sed 's|.*refs/tags/||' | grep -xE 'v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -1 || true)
-          # Only a lock on an older release tag moves: a commit pin or a newer prerelease stays put.
-          if [ -z "$after" ] || ! printf '%s\n' "$before" | grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+' \
-            || [ "$(printf '%s\n%s\n' "$before" "$after" | sort -V | tail -1)" = "$before" ]; then
-            echo "::notice::toolchain-plugins is current at $before"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # shellcheck disable=SC2046 # plugin names have no spaces
-          scripts/sync-toolchain-plugins.sh "$after" $(sed -n 's/^plugin //p' "$lock")
-          scripts/sync-toolchain-plugins.sh --verify
-          echo "::notice::toolchain-plugins $before -> $after"
-          { echo "changed=true"; echo "before=$before"; echo "after=$after"; } >> "$GITHUB_OUTPUT"
-
-      - name: Open the pull request
-        if: steps.sync.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
-        with:
-          add-paths: |
-            packages/kmp/plugins
-            packages/kmp/scripts/sync-toolchain-plugins.sh
-          branch: build/toolchain-plugins-update
-          delete-branch: true
-          author: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
-          signoff: true
-          commit-message: 'build(deps): toolchain-plugins ${{ steps.sync.outputs.after }}'
-          title: 'build(deps): toolchain-plugins ${{ steps.sync.outputs.after }}'
-          body: |
-            `scripts/sync-toolchain-plugins.sh` re-vendored the plugins from ${{ steps.sync.outputs.before }} to ${{ steps.sync.outputs.after }} of [meshtastic/toolchain-plugins](https://github.com/meshtastic/toolchain-plugins/compare/${{ steps.sync.outputs.before }}...${{ steps.sync.outputs.after }}), and `--verify` matched the lock to the tag.
-
-            Before merging, read the changes linked above for new settings or renamed commands. This pull request is never merged automatically, and its checks start only when a person closes and reopens it.
+    uses: meshtastic/.github/.github/workflows/toolchain-plugins-update.yml@09a16d4a4a6d887ffd755201429bfb948ed3f6f5
+    with:
+      working-directory: packages/kmp
