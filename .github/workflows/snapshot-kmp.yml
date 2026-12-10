@@ -15,6 +15,12 @@ on:
 permissions:
   contents: read
 
+# A dispatch from any branch publishes that branch's code with the real secrets; pin a branch snapshot by its exact
+# version, never a range.
+concurrency:
+  group: snapshot-kmp-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publish-snapshot:
     # macOS, because the Toolchain builds Apple targets only on a Mac: on Linux `./kotlin build` skips
@@ -26,9 +32,23 @@ jobs:
         working-directory: packages/kmp
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require the publishing secrets
+        env:
+          MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          for s in MAVEN_SIGNING_KEY MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+            [ -n "${!s}" ] || { echo "::error::secret $s is not set"; exit 1; }
+          done
+
+      - name: Release gates
+        uses: meshtastic/.github/actions/kotlin-toolchain-release@09a16d4a4a6d887ffd755201429bfb948ed3f6f5 # kotlin-toolchain-release
 
       - name: Kotlin Toolchain setup
         uses: meshtastic/.github/actions/kotlin-toolchain-setup@7f368d62b3d89ec78718d46c3fac8ebcf9fc3fd7 # master
@@ -56,7 +76,8 @@ jobs:
           #
           # Parsed right-to-left (describe = <tag>-<N>-g<sha>) so a hyphenated tag
           # like v1.2.3-rc1 would still split correctly.
-          DESCRIBE=$(git describe --tags --long); DESCRIBE=${DESCRIBE#v}
+          DESCRIBE=$(git describe --tags --long --match 'v[0-9]*') || { echo "::error::no v* tag to name the snapshot from"; exit 1; }
+          DESCRIBE=${DESCRIBE#v}
           SHA=${DESCRIBE##*-}; REST=${DESCRIBE%-*}; COUNT=${REST##*-}; TAG=${REST%-*}
           if [ "$REF_NAME" = master ]; then
             echo "VERSION_NAME=${TAG}.${COUNT}-${SHA}-SNAPSHOT" >> "$GITHUB_ENV"
@@ -81,32 +102,26 @@ jobs:
           echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
           KOTLIN_CLI_JAVA_OPTIONS="-Dmaven.repo.local=$RUNNER_TEMP/m2" ./kotlin publish mavenLocal
 
-      # Toolchains before 0.15.0 stage protobufs-wasmjs and protobufs-wasmwasi; a snapshot under those ids would
-      # strand consumers, so on such a wrapper none is published.
+      # Toolchains before 0.15.0 stage -wasmjs and -wasmwasi ids, which would strand consumers.
       - name: Check the wasm artifact ids
-        id: wasm
-        run: |
-          if scripts/release-checks.sh wasm-ids "$VERSION_NAME"; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Not publishing a snapshot: this Toolchain stages the wasm artifacts as -wasmjs and -wasmwasi."
-          fi
+        run: >-
+          "$RELEASE_CHECKS" wasm-ids "$VERSION_NAME" protobufs-wasm-js protobufs-wasm-wasi
+          protobufs-serialization-wasm-js protobufs-serialization-wasm-wasi
 
       - name: Publish snapshot to Maven Central
-        if: ${{ steps.wasm.outputs.publish == 'true' }}
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${MAVEN_CENTRAL_USERNAME}" ] || [ -z "${MAVEN_CENTRAL_PASSWORD}" ]; then
-            echo "Missing Maven Central secrets - skipping snapshot publish." >&2
-            exit 0
-          fi
           # The central-snapshots repository in published.module-template.yaml reads its credentials from this file.
           umask 077
           mkdir -p build
           printf 'user=%s\npassword=%s\n' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" > build/central-snapshots.properties
           ./kotlin publish central-snapshots
+          {
+            echo "### Published \`org.meshtastic:protobufs:$VERSION_NAME\`"
+            echo
+            echo "Add \`maven(\"https://central.sonatype.com/repository/maven-snapshots/\")\` to the consumer's repositories."
+          } >> "$GITHUB_STEP_SUMMARY"
