@@ -34,37 +34,42 @@ jobs:
     needs: changes
     # Build unless the filter positively said no, so a failed filter never passes as a skip.
     if: ${{ always() && needs.changes.outputs.kmp != 'false' }}
-    runs-on: ubuntu-latest
+    # macOS, because the Toolchain builds Apple targets only on a Mac: on Linux `./kotlin build`
+    # skips them, and the ABI check would report their API as removed.
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: packages/kmp
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Java
-        uses: actions/setup-java@v6
+      - name: Check the changelog tooling
+        uses: meshtastic/kmp-toolchain/actions/changelog@e5ce25edc9420159673b72b1eb754615dda74501 # main
         with:
-          distribution: temurin
-          java-version: "25"
+          copy: packages/kmp/scripts/changelog.sh
+          changelog: packages/kmp/CHANGELOG.md
+          fragments: packages/kmp/changelog.d
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+      # The ./kotlin wrapper provisions the Toolchain and its own JDK, so there is no setup-java step. Only pull
+      # requests run this build, so they save the caches too; auto would never save one.
+      - name: Kotlin Toolchain setup
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@e5ce25edc9420159673b72b1eb754615dda74501 # main
         with:
-          # Drop the action's default `tools` package. SDK Tools is obsolete and is no
-          # longer served reliably, so sdkmanager intermittently fails the job with
-          # "Failed to find package 'tools'" before Gradle ever runs.
-          packages: platform-tools
+          working-directory: packages/kmp
+          save: true
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+      # plugins/abi is vendored from meshtastic/kmp-toolchain: change it there, then re-run the sync.
+      - name: Vendored plugins match the lock and upstream
+        run: scripts/sync-toolchain-plugins.sh --verify
+
+      # Fails only when the baseline has a declaration the build no longer does, so a proto PR that adds a
+      # field needs no Mac to refresh the dump; a removed, renamed or retyped field fails. The action compiles the
+      # generated code for every target first, as jars and debug klibs; the release klibs and the publication are
+      # built by the snapshot and publish workflows.
+      - name: Compile every target and check API compatibility
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-abi@e5ce25edc9420159673b72b1eb754615dda74501 # main
         with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      - name: Cache Konan (Kotlin/Native toolchain)
-        uses: actions/cache@v6
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('packages/kmp/build.gradle.kts', 'packages/kmp/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            konan-${{ runner.os }}-
-
-      - name: Build KMP package
-        run: packages/kmp/gradlew --no-daemon -p packages/kmp build -PVERSION_NAME=0.0.0-pr
+          working-directory: packages/kmp
+          modules: protobufs serialization

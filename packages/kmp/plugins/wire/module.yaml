@@ -1,0 +1,12 @@
+product: jvm/amper-plugin
+
+pluginInfo:
+  settingsClass: org.meshtastic.proto.build.Settings
+
+dependencies:
+  - $libs.wire.compiler
+  - $libs.wire.kotlin.generator
+
+settings:
+  kotlin:
+    version: 2.5.0

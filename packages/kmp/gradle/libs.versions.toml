@@ -1,0 +1,14 @@
+# Read by the Kotlin Toolchain through $libs, and by Renovate's gradle manager. Kotlin itself is settings.kotlin.version
+# in each module.yaml; abi-tools must match it.
+[versions]
+wire = "7.2.2"
+kotlinx-serialization = "1.13.0"
+abi-tools = "2.5.0"
+
+[libraries]
+wire-runtime = { module = "com.squareup.wire:wire-runtime", version.ref = "wire" }
+wire-compiler = { module = "com.squareup.wire:wire-compiler", version.ref = "wire" }
+wire-kotlin-generator = { module = "com.squareup.wire:wire-kotlin-generator", version.ref = "wire" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
+abi-tools-api = { module = "org.jetbrains.kotlin:abi-tools-api", version.ref = "abi-tools" }
+abi-tools = { module = "org.jetbrains.kotlin:abi-tools", version.ref = "abi-tools" }
