@@ -1,0 +1,27 @@
+tasks:
+  generate:
+    action: !org.meshtastic.proto.build.generateWire
+      settings: ${pluginSettings}
+      protoDir: ${project.rootDir}/../../meshtastic
+      nanopbProto: ${project.rootDir}/../../nanopb.proto
+      protoWorkDir: ${taskOutputDir}/protos
+      kotlinOut: ${taskOutputDir}/wire
+      metadataOut: ${taskOutputDir}/wire-field-metadata
+      serializersOut: ${taskOutputDir}/wire-kotlinx-serializers
+
+  license:
+    action: !org.meshtastic.proto.build.copyLicense
+      license: ${project.rootDir}/../../LICENSE
+      resourcesDir: ${taskOutputDir}/resources
+
+generated:
+  resources:
+    - directory: ${tasks.license.action.resourcesDir}
+
+  sources:
+    - language: kotlin
+      directory: ${tasks.generate.action.kotlinOut}
+    - language: kotlin
+      directory: ${tasks.generate.action.metadataOut}
+    - language: kotlin
+      directory: ${tasks.generate.action.serializersOut}

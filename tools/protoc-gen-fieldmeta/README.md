@@ -20,7 +20,7 @@ with `field_behavior`.
 
 This plugin is the cross-language half of that. The KMP package generates the
 same registry shape with a Wire `SchemaHandler` (Wire is not a `protoc` plugin
-host); see [`packages/kmp/buildSrc`](../../packages/kmp/buildSrc).
+host); see [`packages/kmp/plugins/wire`](../../packages/kmp/plugins/wire).
 
 ## Output shape
 
@@ -44,7 +44,7 @@ Each target emits two layers, no reflection and no runtime cost:
 
 Where the language supports extending the generated message type, the accessor
 hangs directly off it: the sibling **Kotlin/Wire** handler
-([`packages/kmp/buildSrc`](../../packages/kmp/buildSrc)) generates companion
+([`packages/kmp/plugins/wire`](../../packages/kmp/plugins/wire)) generates companion
 extension properties named to match Wire's snake_case fields
 (`Config.PositionConfig.rx_gpio`).
 **Rust/TS/Python** use a self-contained namespace (their messages live in a
