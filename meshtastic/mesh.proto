@@ -2688,6 +2688,20 @@ message FromRadio {
      * palette_signature (see DisplayPalette).
      */
     DisplayPalette display_palette = 22;
+
+    /*
+     * One packet as this device's radio received it, first copy or repeat.
+     * Sent only while the client has asked for them (RxReportSubscription.rx_reports).
+     */
+    RxReport rx_report = 23;
+
+    /*
+     * The device's answer to ToRadio.rx_report_subscription sent after want_config_id: what is
+     * now in effect. All flags off when the device refused it (lockdown, no room for another
+     * subscribed client, a build without receive reports). A subscription sent before the last
+     * answer went out replaces that answer. Firmware without support sends no answer.
+     */
+    RxReportSubscription rx_report_subscription = 24;
   }
 }
 
@@ -3508,6 +3522,11 @@ message ToRadio {
      * Heartbeat message (used to keep the device connection awake on serial)
      */
     Heartbeat heartbeat = 7;
+
+    /*
+     * Choose which extra receive data the device streams to this client.
+     */
+    RxReportSubscription rx_report_subscription = 8;
   }
 }
 
@@ -3918,6 +3937,181 @@ enum ExcludedModules {
    * Mesh Beacon module
    */
   MESHBEACON_CONFIG = 0x40000;
+}
+
+/*
+ * Extra receive data a client asks the device to stream to it.
+ * Applies to the connection it is sent on. Every flag is off after each want_config_id and
+ * when the client disconnects, so a client sends this after requesting config, and again after
+ * any later want_config_id. Each message replaces the previous one; all flags off ends it.
+ * Ignored when sent before want_config_id. The device answers with
+ * FromRadio.rx_report_subscription, holding what it put in effect.
+ */
+message RxReportSubscription {
+  /*
+   * Send an RxReport for every packet the device receives: the first copy and each repeat.
+   */
+  bool rx_reports = 1;
+
+  /*
+   * Also deliver traceroutes addressed to other nodes as decoded MeshPackets, one per copy
+   * received, with the route as heard (before this device adds itself to it). As in any
+   * decoded MeshPacket, channel is the index of the channel that decrypted it.
+   */
+  bool overheard_traceroutes = 2;
+}
+
+/*
+ * One packet as this device received it: its header and receive metadata.
+ * The device sends one per copy it receives, the first and every repeat, so a client can see
+ * which neighbours relay what, and how well each copy arrived. Copies arriving by MQTT, UDP or
+ * from a client count too; transport_mechanism says which. Best effort: a client that falls
+ * behind loses its oldest reports.
+ */
+message RxReport {
+  /*
+   * Whether a channel key on this device decrypted the packet. PKI is not tried: a PKI direct
+   * message reports NO_CHANNEL even when this device can read it.
+   */
+  enum DecodeState {
+    /*
+     * No channel or key on this device matched the packet.
+     */
+    NO_CHANNEL = 0;
+
+    /*
+     * Decrypted and decoded.
+     */
+    DECODED = 1;
+
+    /*
+     * A channel matched but decryption or decoding failed.
+     */
+    DECODE_FAILED = 2;
+  }
+
+  /*
+   * The original sender, as in MeshPacket.from.
+   */
+  fixed32 from = 1;
+
+  /*
+   * The destination, as in MeshPacket.to.
+   */
+  fixed32 to = 2;
+
+  /*
+   * The packet id, as in MeshPacket.id. With `from`, it identifies the packet across copies.
+   */
+  fixed32 id = 3;
+
+  /*
+   * Milliseconds since this device booted, when this copy was received.
+   * Orders copies and times the gaps between them within one boot. Not a clock: it wraps
+   * after about 49.7 days.
+   */
+  uint32 rx_uptime_ms = 4;
+
+  /*
+   * SNR of this copy, in dB.
+   */
+  float rx_snr = 5;
+
+  /*
+   * RSSI of this copy, in dBm; absent when unknown. 0 dBm is a real reading.
+   */
+  optional sint32 rx_rssi = 6;
+
+  /*
+   * Hop limit the sender set, as in MeshPacket.hop_start; 0 from firmware older than 2.3.
+   */
+  uint32 hop_start = 7;
+
+  /*
+   * Hops left on this copy, as in MeshPacket.hop_limit.
+   */
+  uint32 hop_limit = 8;
+
+  /*
+   * Last byte of the node that transmitted this copy, as in MeshPacket.relay_node.
+   */
+  uint32 relay_node = 9;
+
+  /*
+   * Last byte of the node asked to relay this copy next, as in MeshPacket.next_hop; 0 for none.
+   */
+  uint32 next_hop = 10;
+
+  /*
+   * The channel hash from the packet header; 0 when the packet arrived already decoded.
+   */
+  uint32 channel = 11;
+
+  /*
+   * The sender asked for an acknowledgement, as in MeshPacket.want_ack.
+   */
+  bool want_ack = 12;
+
+  /*
+   * This copy passed through MQTT, as in MeshPacket.via_mqtt.
+   */
+  bool via_mqtt = 13;
+
+  /*
+   * How this copy reached the device.
+   */
+  MeshPacket.TransportMechanism transport_mechanism = 14;
+
+  /*
+   * Size of the received frame in bytes: the encrypted payload, plus the 16-byte header for a
+   * LoRa copy; 0 when the packet arrived already decoded.
+   */
+  uint32 size = 15;
+
+  /*
+   * The x of the LoRa coding rate 4/x read from this copy's LoRa header; 0 when unknown.
+   */
+  uint32 coding_rate = 16;
+
+  /*
+   * Time on air of this copy as the radio measured it, in ms; 0 when unknown.
+   */
+  uint32 airtime_ms = 17;
+
+  /*
+   * The device had already seen a packet with this from and id, which it does not process
+   * again. Its own packets heard back from a relay are repeats too. Clients that need their
+   * own grouping should key copies on from and id.
+   */
+  bool repeat = 18;
+
+  /*
+   * Whether a channel key on this device decrypted the packet.
+   */
+  DecodeState decode_state = 19;
+
+  /*
+   * The decoded payload's port; UNKNOWN_APP unless decode_state is DECODED.
+   */
+  PortNum portnum = 20;
+
+  /*
+   * The decoded Data.request_id; 0 when not decoded or none. A traceroute with one is a reply.
+   */
+  fixed32 request_id = 21;
+
+  /*
+   * Counts every report the device makes, from 1 at boot; wraps. Every subscribed client gets
+   * every report, so a gap between two a client receives is the number of reports it lost.
+   */
+  uint32 seq = 22;
+
+  /*
+   * Index of the channel whose key decrypted this copy, or that a copy arriving decoded was
+   * on; absent unless decode_state is DECODED. The header hash in `channel` can match more
+   * than one channel.
+   */
+  optional uint32 channel_index = 23;
 }
 
 /*
