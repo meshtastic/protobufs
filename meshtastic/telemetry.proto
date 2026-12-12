@@ -1258,7 +1258,7 @@ message TelemetryRecord {
 
 message TelemetryRecordHistory {
   /*
-   * Telemetry readings, oldest first
+   * Telemetry readings, oldest first. All readings in a history are of the same module (telemetry_variant).
    */
   repeated TelemetryRecord readings = 1;
 
