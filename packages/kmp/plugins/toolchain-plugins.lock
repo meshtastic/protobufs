@@ -1,10 +1,10 @@
-# Vendored from meshtastic/toolchain-plugins by scripts/sync-toolchain-plugins.sh; check with `scripts/sync-toolchain-plugins.sh --check`.
-ref v0.1.2
-commit 450fb2e995f8bfb1ba18585899784c29b76fc1b0
+# Vendored from meshtastic/kmp-toolchain by scripts/sync-toolchain-plugins.sh; check with `scripts/sync-toolchain-plugins.sh --check`.
+ref v0.2.1
+commit c7b2bb8eef6ac55f36cccc0c88941c58ba16448e
 plugin abi
 2791f47db3de608376b57b45a7a2602833e083f360a3e374f70d9675f3b5b4d0  plugins/abi/.gitattributes
 644517b00624a610248c1300c69969bf8c69eab7ab35c30e88abb60fa7ace172  plugins/abi/module.yaml
 b7fded1d3c789655d78dcd1e7c7e8ff8bf62c967449258c19ad9443add749b48  plugins/abi/plugin.yaml
-f77e01ea58408606ffacdc4a03cfe2a51ba630aa86c964f9b8878b14647e506d  plugins/abi/src/Settings.kt
-43c2f5dc809279f3c6f9e9d5d68c4f8c2b99f9ca3d90c21441a693a95d9c3512  plugins/abi/src/abi.kt
-8aa2090b3b974fda81b22c4a8f38b615906c4449771000d6914a59abadd701cf  scripts/sync-toolchain-plugins.sh
+d1223b1219ed3d2210216dad2c4183a4c75cc362cc4786ea238c6a974e62ffa8  plugins/abi/src/Settings.kt
+37df516b1733f7a20e2171baa7fb780214b0bfd4a174acdf2a05acfa1bef0ea6  plugins/abi/src/abi.kt
+8100e2acdc52e457b5af8b8f985058b1f20676a558b5410e0c0c7f6dc9cfa2df  scripts/sync-toolchain-plugins.sh
