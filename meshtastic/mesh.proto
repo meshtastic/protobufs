@@ -2688,6 +2688,12 @@ message FromRadio {
      * palette_signature (see DisplayPalette).
      */
     DisplayPalette display_palette = 22;
+
+    /*
+     * One packet as this device's radio received it, first copy or repeat.
+     * Sent only while the client has asked for them (RxReportSubscription.rx_reports).
+     */
+    RxReport rx_report = 23;
   }
 }
 
@@ -3508,6 +3514,11 @@ message ToRadio {
      * Heartbeat message (used to keep the device connection awake on serial)
      */
     Heartbeat heartbeat = 7;
+
+    /*
+     * Choose which extra receive data the device streams to this client.
+     */
+    RxReportSubscription rx_report_subscription = 8;
   }
 }
 
@@ -3918,6 +3929,159 @@ enum ExcludedModules {
    * Mesh Beacon module
    */
   MESHBEACON_CONFIG = 0x40000;
+}
+
+/*
+ * Extra receive data a client asks the device to stream to it.
+ * Applies to the connection it is sent on and ends when that client disconnects; every flag
+ * is off when a client connects. Each message replaces the previous one.
+ */
+message RxReportSubscription {
+  /*
+   * Send an RxReport for every packet the device receives: the first copy and each repeat.
+   */
+  bool rx_reports = 1;
+
+  /*
+   * Also deliver traceroutes addressed to other nodes as MeshPackets, as this device received
+   * them (before it adds itself to the route).
+   */
+  bool overheard_traceroutes = 2;
+}
+
+/*
+ * One packet as this device received it: its header and receive metadata.
+ * The device sends one per copy it hears, the first and every repeat, so a client can see
+ * which neighbours relay what, and how well each copy arrived. Best effort: a report is
+ * dropped when the queue to the client is full.
+ */
+message RxReport {
+  /*
+   * Whether this device could decrypt the packet.
+   */
+  enum DecodeState {
+    /*
+     * No channel or key on this device matched the packet.
+     */
+    NO_CHANNEL = 0;
+
+    /*
+     * Decrypted and decoded.
+     */
+    DECODED = 1;
+
+    /*
+     * A channel matched but decryption or decoding failed.
+     */
+    DECODE_FAILED = 2;
+  }
+
+  /*
+   * The original sender, as in MeshPacket.from.
+   */
+  fixed32 from = 1;
+
+  /*
+   * The destination, as in MeshPacket.to.
+   */
+  fixed32 to = 2;
+
+  /*
+   * The packet id, as in MeshPacket.id. With `from`, it identifies the packet across copies.
+   */
+  fixed32 id = 3;
+
+  /*
+   * Milliseconds since this device booted, when this copy was received.
+   * Orders copies and times the gaps between them.
+   */
+  uint32 rx_uptime_ms = 4;
+
+  /*
+   * SNR of this copy, in dB.
+   */
+  float rx_snr = 5;
+
+  /*
+   * RSSI of this copy, in dBm; 0 when unknown.
+   */
+  sint32 rx_rssi = 6;
+
+  /*
+   * Hop limit the sender set, as in MeshPacket.hop_start; 0 from firmware older than 2.3.
+   */
+  uint32 hop_start = 7;
+
+  /*
+   * Hops left on this copy, as in MeshPacket.hop_limit.
+   */
+  uint32 hop_limit = 8;
+
+  /*
+   * Last byte of the node that transmitted this copy, as in MeshPacket.relay_node.
+   */
+  uint32 relay_node = 9;
+
+  /*
+   * Last byte of the node asked to relay this copy next, as in MeshPacket.next_hop; 0 for none.
+   */
+  uint32 next_hop = 10;
+
+  /*
+   * The channel hash from the packet header.
+   */
+  uint32 channel = 11;
+
+  /*
+   * The sender asked for an acknowledgement, as in MeshPacket.want_ack.
+   */
+  bool want_ack = 12;
+
+  /*
+   * This copy passed through MQTT, as in MeshPacket.via_mqtt.
+   */
+  bool via_mqtt = 13;
+
+  /*
+   * How this copy reached the device.
+   */
+  MeshPacket.TransportMechanism transport_mechanism = 14;
+
+  /*
+   * Size of the received frame in bytes, header included.
+   */
+  uint32 size = 15;
+
+  /*
+   * The x of the LoRa coding rate 4/x read from this copy's LoRa header; 0 when unknown.
+   */
+  uint32 coding_rate = 16;
+
+  /*
+   * Time on air of this copy as the radio measured it, in ms; 0 when unknown.
+   */
+  uint32 airtime_ms = 17;
+
+  /*
+   * The device had already heard this packet (same from and id): a repeat, which it does
+   * not process again.
+   */
+  bool repeat = 18;
+
+  /*
+   * Whether this device could decrypt the packet.
+   */
+  DecodeState decode_state = 19;
+
+  /*
+   * The decoded payload's port; UNKNOWN_APP unless decode_state is DECODED.
+   */
+  PortNum portnum = 20;
+
+  /*
+   * The decoded Data.request_id; 0 when not decoded or none. A traceroute with one is a reply.
+   */
+  fixed32 request_id = 21;
 }
 
 /*
