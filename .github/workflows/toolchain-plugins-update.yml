@@ -22,6 +22,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: meshtastic/kmp-toolchain/.github/workflows/toolchain-plugins-update.yml@e5ce25edc9420159673b72b1eb754615dda74501
+    uses: meshtastic/kmp-toolchain/.github/workflows/toolchain-plugins-update.yml@b9a68b8ba8bab7ca404c342abb994522e65124fd
     with:
       working-directory: packages/kmp
