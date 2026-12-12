@@ -11,6 +11,7 @@ export * as Mesh from "./lib/mesh_pb.ts";
 export * as MeshBeacon from "./lib/mesh_beacon_pb.ts";
 export * as ModuleConfig from "./lib/module_config_pb.ts";
 export * as Mqtt from "./lib/mqtt_pb.ts";
+export * as PacketMedia from "./lib/packet_media_pb.ts";
 export * as PaxCount from "./lib/paxcount_pb.ts";
 export * as Portnums from "./lib/portnums_pb.ts";
 export * as PowerMon from "./lib/powermon_pb.ts";

@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package meshtastic;
+
+option csharp_namespace = "Meshtastic.Protobufs";
+option go_package = "github.com/meshtastic/go/generated";
+option java_outer_classname = "PacketMediaProtos";
+option java_package = "org.meshtastic.proto";
+option swift_prefix = "";
+
+/*
+ * Media small enough for one packet, sent as the Data.payload of
+ * PACKET_MEDIA_APP. Each format has its own field, and the field tells the
+ * receiver what the content is. Senders may set several fields, as long as the
+ * encoded message fits in Data.payload. A client shows the fields it knows and
+ * ignores the rest; if it knows none of the fields set, it shows the packet as
+ * unsupported media. Replies use Data.reply_id.
+ */
+message PacketMedia {
+  /*
+   * An im4 image: a compact vector drawing with optional raster layers.
+   * END (opcode 0) is optional when it would not fit in the byte holding the
+   * last bit of the last top-level command; encoders SHOULD then drop it and
+   * the all-zero byte it would occupy. A top-level command boundary with fewer
+   * than 4 bits left, all zero, is an implied END. No bytes may follow the
+   * document.
+   */
+  bytes im4 = 1;
+
+  /*
+   * An sq1 chiptune-style audio sequence. Placeholder: the sq1 encoding is
+   * not yet defined here, so clients should not send this field until it is.
+   */
+  bytes sq1 = 2;
+}

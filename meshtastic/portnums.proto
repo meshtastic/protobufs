@@ -288,6 +288,12 @@ enum PortNum {
   LORA_OTA_APP = 79;
 
   /*
+   * Media small enough for one packet, such as im4 images.
+   * ENCODING: protobuf PacketMedia
+   */
+  PACKET_MEDIA_APP = 80;
+
+  /*
    * GroupAlarm integration
    * Used for transporting GroupAlarm-related messages between Meshtastic nodes
    * and companion applications/services.
