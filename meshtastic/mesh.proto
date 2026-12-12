@@ -3933,8 +3933,9 @@ enum ExcludedModules {
 
 /*
  * Extra receive data a client asks the device to stream to it.
- * Applies to the connection it is sent on and ends when that client disconnects; every flag
- * is off when a client connects. Each message replaces the previous one; all flags off ends it.
+ * Applies to the connection it is sent on. Every flag is off after each want_config_id and
+ * when the client disconnects, so a client sends this after requesting config, and again after
+ * any later want_config_id. Each message replaces the previous one; all flags off ends it.
  * Ignored when sent before want_config_id, and by a device without support or room for
  * another subscribed client.
  */
@@ -3946,20 +3947,23 @@ message RxReportSubscription {
 
   /*
    * Also deliver traceroutes addressed to other nodes as decoded MeshPackets, one per copy
-   * received, with the route as heard (before this device adds itself to it).
+   * received, with the route as heard (before this device adds itself to it). As in any
+   * decoded MeshPacket, channel is the index of the channel that decrypted it.
    */
   bool overheard_traceroutes = 2;
 }
 
 /*
  * One packet as this device received it: its header and receive metadata.
- * The device sends one per copy it hears, the first and every repeat, so a client can see
- * which neighbours relay what, and how well each copy arrived. Best effort: a client that
- * falls behind loses its oldest reports.
+ * The device sends one per copy it receives, the first and every repeat, so a client can see
+ * which neighbours relay what, and how well each copy arrived. Copies arriving by MQTT, UDP or
+ * from a client count too; transport_mechanism says which. Best effort: a client that falls
+ * behind loses its oldest reports.
  */
 message RxReport {
   /*
-   * Whether this device could decrypt the packet.
+   * Whether a channel key on this device decrypted the packet. PKI is not tried: a PKI direct
+   * message reports NO_CHANNEL even when this device can read it.
    */
   enum DecodeState {
     /*
@@ -3995,7 +3999,8 @@ message RxReport {
 
   /*
    * Milliseconds since this device booted, when this copy was received.
-   * Orders copies and times the gaps between them.
+   * Orders copies and times the gaps between them within one boot. Not a clock: it wraps
+   * after about 49.7 days.
    */
   uint32 rx_uptime_ms = 4;
 
@@ -4066,13 +4071,14 @@ message RxReport {
   uint32 airtime_ms = 17;
 
   /*
-   * The device had already heard this packet (same from and id): a repeat, which it does
-   * not process again.
+   * The device had already seen a packet with this from and id, which it does not process
+   * again. Its own packets heard back from a relay are repeats too. Clients that need their
+   * own grouping should key copies on from and id.
    */
   bool repeat = 18;
 
   /*
-   * Whether this device could decrypt the packet.
+   * Whether a channel key on this device decrypted the packet.
    */
   DecodeState decode_state = 19;
 
