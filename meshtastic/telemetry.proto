@@ -1213,3 +1213,60 @@ message SEN6XState {
    */
   optional fixed64 voc_state_array = 6;
 }
+
+message TelemetryRecord {
+  /*
+   * Telemetry variant in telemetry record
+   */
+  oneof telemetry_variant {
+    /*
+     * Environment Telemetry variant
+     */
+    EnvironmentMetrics environment_metrics = 1;
+
+    /*
+     * Power Telemetry variant
+     */
+    PowerMetrics power_metrics = 2;
+
+    /*
+     * Air quality Telemetry variant
+     */
+    AirQualityMetrics air_quality_metrics = 3;
+
+    /*
+     * Health Telemetry variant
+     */
+    HealthMetrics health_metrics = 6;
+  }
+
+  /*
+   * Seconds since 1970. Unset if the sender had no real time source when captured.
+   * Takes priority over delta_secs when both are set.
+   */
+  optional fixed32 time = 4;
+
+  /*
+   * Seconds since the node's previous history record was captured. Set when time is unset,
+   * and on the first reading with time after one without, so earlier readings can be dated back from it.
+   * To reconstruct a time, check the nearest reading in either direction
+   * with a real timestamp and sum deltas between.
+   * If no reading with real timestamp is reachable, mark the last reading's timestamp as reception time.
+   */
+  optional uint32 delta_secs = 5;
+}
+
+message TelemetryRecordHistory {
+  /*
+   * Telemetry readings, oldest first. All readings in a history are of the same module (telemetry_variant).
+   */
+  repeated TelemetryRecord readings = 1;
+
+  /*
+   * Sequence number of the first (oldest) reading, counted per node and module across reboots.
+   * The readings in a history are consecutive, so the n-th has first_seq + n. Wraps at 16384
+   * (compare modulo 16384); unset when the sender does not number its readings.
+   * The same reading has the same number on every path (mesh, direct MQTT uplink), so it can be deduplicated.
+   */
+  optional uint32 first_seq = 2;
+}

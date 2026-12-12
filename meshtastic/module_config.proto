@@ -1011,6 +1011,50 @@ message ModuleConfig {
       description: "Display air quality measurements on device"
       since_firmware: "2.7.18"
     }];
+
+    /*
+     * Interval in seconds between power sensor reads, independent of power_update_interval.
+     * 0 = read at power_update_interval.
+     */
+    uint32 power_telemetry_read_interval = 16 [(meshtastic.field_metadata) = {
+      label: "Power Read Interval"
+      unit: "s"
+      description: "How often power sensors are read and stored. 0 reads at the power metrics interval."
+      since_firmware: "2.8.4"
+    }];
+
+    /*
+     * Interval in seconds between environment sensor reads, independent of environment_update_interval.
+     * 0 = read at environment_update_interval.
+     */
+    uint32 environment_telemetry_read_interval = 17 [(meshtastic.field_metadata) = {
+      label: "Environment Read Interval"
+      unit: "s"
+      description: "How often environment sensors are read and stored. 0 reads at the environment metrics interval."
+      since_firmware: "2.8.4"
+    }];
+
+    /*
+     * Interval in seconds between air quality sensor reads, independent of air_quality_interval.
+     * 0 = read at air_quality_interval.
+     */
+    uint32 air_quality_telemetry_read_interval = 18 [(meshtastic.field_metadata) = {
+      label: "Air Quality Read Interval"
+      unit: "s"
+      description: "How often air quality sensors are read and stored. 0 reads at the air quality metrics interval."
+      since_firmware: "2.8.4"
+    }];
+
+    /*
+     * Interval in seconds between health sensor reads, independent of health_update_interval.
+     * 0 = read at health_update_interval.
+     */
+    uint32 health_telemetry_read_interval = 19 [(meshtastic.field_metadata) = {
+      label: "Health Read Interval"
+      unit: "s"
+      description: "How often health sensors are read and stored. 0 reads at the health metrics interval."
+      since_firmware: "2.8.4"
+    }];
   }
 
   /*
