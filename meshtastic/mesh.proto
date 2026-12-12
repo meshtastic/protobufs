@@ -2696,10 +2696,10 @@ message FromRadio {
     RxReport rx_report = 23;
 
     /*
-     * The device's answer to each ToRadio.rx_report_subscription sent after want_config_id:
-     * what is now in effect. All flags off when the device refused it (lockdown, no room for
-     * another subscribed client, a build without receive reports). Firmware without support
-     * sends no answer.
+     * The device's answer to ToRadio.rx_report_subscription sent after want_config_id: what is
+     * now in effect. All flags off when the device refused it (lockdown, no room for another
+     * subscribed client, a build without receive reports). A subscription sent before the last
+     * answer went out replaces that answer. Firmware without support sends no answer.
      */
     RxReportSubscription rx_report_subscription = 24;
   }
@@ -3944,7 +3944,7 @@ enum ExcludedModules {
  * Applies to the connection it is sent on. Every flag is off after each want_config_id and
  * when the client disconnects, so a client sends this after requesting config, and again after
  * any later want_config_id. Each message replaces the previous one; all flags off ends it.
- * Ignored when sent before want_config_id. The device answers each one with
+ * Ignored when sent before want_config_id. The device answers with
  * FromRadio.rx_report_subscription, holding what it put in effect.
  */
 message RxReportSubscription {
