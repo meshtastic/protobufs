@@ -1261,4 +1261,12 @@ message TelemetryRecordHistory {
    * Telemetry readings, oldest first
    */
   repeated TelemetryRecord readings = 1;
+
+  /*
+   * Sequence number of the first (oldest) reading, counted per node and module across reboots.
+   * The readings in a history are consecutive, so the n-th has first_seq + n. Wraps at 16384
+   * (compare modulo 16384); unset when the sender does not number its readings.
+   * The same reading has the same number on every path (mesh, direct MQTT uplink), so it can be deduplicated.
+   */
+  optional uint32 first_seq = 2;
 }
