@@ -165,6 +165,24 @@ message DeviceUIConfig {
      */
     MLS = 6;
   }
+
+  /*
+   * Screen orientation for devices with a rotatable display.
+   * The setting is applied when the device reboots after it was changed.
+   */
+  ScreenOrientation screen_orientation = 21;
+
+  enum ScreenOrientation {
+    /*
+     * Portrait orientation (default).
+     */
+    PORTRAIT = 0;
+
+    /*
+     * Landscape orientation (rotated 90 degrees).
+     */
+    LANDSCAPE = 1;
+  }
 }
 
 message NodeFilter {
