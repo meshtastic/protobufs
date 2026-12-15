@@ -54,7 +54,7 @@ enum BatteryStatus {
  */
 message DeviceMetrics {
   /*
-   * 0-100
+   * 0-100 (deprecated: >100 means powered)
    */
   optional uint32 battery_level = 1;
 
