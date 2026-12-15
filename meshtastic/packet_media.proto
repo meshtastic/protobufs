@@ -45,4 +45,38 @@ message PacketMedia {
    * repeat the base from time to time.
    */
   fixed32 im4_base = 3;
+
+  /*
+   * Pins im4 to the map, for clients that draw it over their own map tiles:
+   * for example storm radar and warning outlines over the area they cover.
+   * The image fills the area exactly. A client that cannot show it on a map
+   * draws im4 on its own, over im4_base when it has that; a client drawing on
+   * its map may skip im4_base, which senders use for a map of their own.
+   */
+  MapArea im4_area = 4;
+}
+
+/*
+ * A rectangle on the map in Web Mercator, the projection of map tiles, where
+ * an image's cells stay square. The top edge is at north_i and the left and
+ * right edges at west_i and east_i. The bottom edge is not sent: it lies
+ * where the image's aspect ratio puts it, so that the area's Web Mercator
+ * height is its width times the image's height over its width.
+ */
+message MapArea {
+  /*
+   * Latitude of the top edge, in 1e-7 degrees, as Position.latitude_i.
+   */
+  sfixed32 north_i = 1;
+
+  /*
+   * Longitude of the left edge, in 1e-7 degrees.
+   */
+  sfixed32 west_i = 2;
+
+  /*
+   * Longitude of the right edge, in 1e-7 degrees. When it is less than
+   * west_i, the area crosses the 180th meridian.
+   */
+  sfixed32 east_i = 3;
 }
