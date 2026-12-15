@@ -32,4 +32,17 @@ message PacketMedia {
    * not yet defined here, so clients should not send this field until it is.
    */
   bytes sq1 = 2;
+
+  /*
+   * Draws im4 over an earlier im4 document, its base: for example storm
+   * radar over a map sent once. The value is the first 4 bytes of the SHA-256
+   * digest of the base document in its shortest form (without the optional
+   * END byte), read as a big-endian unsigned integer; 0 means no base.
+   * Receivers draw the base first, then im4 scaled to cover it exactly. The two
+   * documents must have the same aspect ratio; if they do not, or the receiver
+   * does not have the base, it draws im4 alone. Receivers keep bases they have
+   * seen by this value. Meshtastic cannot ask for a missed packet, so senders
+   * repeat the base from time to time.
+   */
+  fixed32 im4_base = 3;
 }
