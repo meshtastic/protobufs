@@ -2,4 +2,15 @@
 
 # Generated protobuf files
 packages/ts/lib/
+packages/kmp/build/
+packages/kmp/.kotlin/
+# Left by Gradle builds from before the Toolchain move
+packages/kmp/.gradle/
+packages/kmp/buildSrc/
 .bin/
+
+# Local build of the field-metadata protoc plugin
+tools/protoc-gen-fieldmeta/protoc-gen-fieldmeta
+
+# Local build of the Swift field-metadata protoc plugin
+tools/protoc-gen-fieldmeta-swift/.build/

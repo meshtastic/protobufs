@@ -1,0 +1,59 @@
+# Applied by both published modules. Each module keeps its product, dependencies, Android namespace, artifactId and POM
+# name and description. A path here resolves against this file.
+
+settings:
+  android:
+    compileSdk: 37
+    minSdk: 24
+  kotlin:
+    version: 2.5.0
+  # Class file 55 and an API bound of 11, so a JDK 21 consumer can load it.
+  jvm:
+    jdk:
+      version: 21
+    release: 11
+  publishing:
+    enabled: true
+    group: org.meshtastic
+    version: 0.0.0-SNAPSHOT
+    signArtifacts: true
+    publishSources: true
+    mavenCentral:
+      enabled: true
+      publishingMode: manual
+    pom:
+      url: https://github.com/meshtastic/protobufs
+      licenses:
+        - name: GNU General Public License, Version 3.0
+          url: https://www.gnu.org/licenses/gpl-3.0.html
+      developers:
+        - id: meshtastic
+          name: Meshtastic
+          url: https://meshtastic.org
+      scm:
+        url: https://github.com/meshtastic/protobufs
+        connection: scm:git:git://github.com/meshtastic/protobufs.git
+        developerConnection: scm:git:ssh://git@github.com/meshtastic/protobufs.git
+
+# The release stages signed artifacts here, then checks them before publishing to Central.
+repositories:
+  - url: mavenLocal
+    publish: true
+    resolve: false
+  # Master pushes publish snapshots here (snapshot-kmp.yml writes the properties file from the Central secrets).
+  - id: central-snapshots
+    url: https://central.sonatype.com/repository/maven-snapshots/
+    publish: true
+    resolve: false
+    credentials:
+      file: ./build/central-snapshots.properties
+      usernameKey: user
+      passwordKey: password
+
+# The public API in ../api. The check fails only when a declaration is removed or changed, on any target, so a proto
+# change that adds a field needs no new dump and no Mac.
+plugins:
+  abi:
+    enabled: true
+    apiDir: ../api
+    additionsAllowed: true

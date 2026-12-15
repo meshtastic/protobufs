@@ -1,0 +1,26 @@
+# Kotlin Multiplatform Wire models generated from the repo's protos by plugins/wire.
+product:
+  type: kmp/lib
+  platforms: [jvm, android, js, wasmJs, wasmWasi, macosArm64, linuxX64, linuxArm64, mingwX64, iosX64, iosArm64, iosSimulatorArm64, tvosArm64, tvosSimulatorArm64]
+
+apply:
+  - //published.module-template.yaml
+
+dependencies:
+  - $libs.wire.runtime: exported
+
+plugins:
+  wire:
+    enabled: true
+
+settings:
+  android:
+    namespace: org.meshtastic.proto
+  kotlin:
+    # Wire-generated code
+    freeCompilerArgs: ["-Xwarning-level=UNNECESSARY_NOT_NULL_ASSERTION:disabled"]
+  publishing:
+    artifactId: protobufs
+    pom:
+      name: Meshtastic Protobufs
+      description: Kotlin Multiplatform Wire models generated from Meshtastic protobuf definitions.

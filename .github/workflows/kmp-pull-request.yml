@@ -1,0 +1,75 @@
+name: kmp-pull-request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  # build-kmp is a required check, so it has to report on every pull request. A
+  # `paths` filter on the trigger would leave it unreported, and so blocking, on
+  # a pull request that touches none of these paths; a skipped job reports success.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      kmp: ${{ steps.filter.outputs.kmp }}
+    steps:
+      - name: Detect changes that affect the KMP build
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=$(gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename')
+          # This file is on the list so a change to the build itself is exercised by it.
+          if grep -qE '^(meshtastic/.*\.proto|nanopb\.proto|packages/kmp/.*|\.github/workflows/kmp-pull-request\.yml)$' <<<"$files"; then
+            echo "kmp=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "kmp=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-kmp:
+    needs: changes
+    # Build unless the filter positively said no, so a failed filter never passes as a skip.
+    if: ${{ always() && needs.changes.outputs.kmp != 'false' }}
+    # macOS, because the Toolchain builds Apple targets only on a Mac: on Linux `./kotlin build`
+    # skips them, and the ABI check would report their API as removed.
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: packages/kmp
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check the changelog tooling
+        uses: meshtastic/kmp-toolchain/actions/changelog@b9a68b8ba8bab7ca404c342abb994522e65124fd # main
+        with:
+          copy: packages/kmp/scripts/changelog.sh
+          changelog: packages/kmp/CHANGELOG.md
+          fragments: packages/kmp/changelog.d
+
+      # The ./kotlin wrapper provisions the Toolchain and its own JDK, so there is no setup-java step. Only pull
+      # requests run this build, so they save the caches too; auto would never save one.
+      - name: Kotlin Toolchain setup
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@b9a68b8ba8bab7ca404c342abb994522e65124fd # main
+        with:
+          working-directory: packages/kmp
+          save: true
+
+      # plugins/abi is vendored from meshtastic/kmp-toolchain: change it there, then re-run the sync.
+      - name: Vendored plugins match the lock and upstream
+        run: scripts/sync-toolchain-plugins.sh --verify
+
+      # Fails only when the baseline has a declaration the build no longer does, so a proto PR that adds a
+      # field needs no Mac to refresh the dump; a removed, renamed or retyped field fails. The action compiles the
+      # generated code for every target first, as jars and debug klibs; the release klibs and the publication are
+      # built by the snapshot and publish workflows.
+      - name: Compile every target and check API compatibility
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-abi@b9a68b8ba8bab7ca404c342abb994522e65124fd # main
+        with:
+          working-directory: packages/kmp
+          modules: protobufs serialization

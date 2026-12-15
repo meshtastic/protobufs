@@ -1,0 +1,9 @@
+modules:
+  - plugins/abi
+  - plugins/wire
+  - protobufs
+  - serialization
+
+plugins:
+  - ./plugins/abi
+  - ./plugins/wire

@@ -1,0 +1,127 @@
+name: Publish KMP snapshot
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "meshtastic/**/*.proto"
+      - "nanopb.proto"
+      - "packages/kmp/**"
+  # Allow republishing on demand (e.g. after a versioning-scheme change that
+  # touches only this workflow, which the push paths above don't match).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A dispatch from any branch publishes that branch's code with the real secrets; pin a branch snapshot by its exact
+# version, never a range.
+concurrency:
+  group: snapshot-kmp-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish-snapshot:
+    # macOS, because the Toolchain builds Apple targets only on a Mac: on Linux `./kotlin build` skips
+    # them, and the snapshot would lack the Apple artifacts.
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: packages/kmp
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require the publishing secrets
+        env:
+          MAVEN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          for s in MAVEN_SIGNING_KEY MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+            [ -n "${!s}" ] || { echo "::error::secret $s is not set"; exit 1; }
+          done
+
+      - name: Release gates
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-release@b9a68b8ba8bab7ca404c342abb994522e65124fd # main
+
+      - name: Kotlin Toolchain setup
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@b9a68b8ba8bab7ca404c342abb994522e65124fd # main
+        with:
+          working-directory: packages/kmp
+
+      - name: Set version name
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          # Name the snapshot after the latest tag (v-stripped), the commit count
+          # since that tag, and the short SHA, e.g. 2.7.26.88-gd77b460-SNAPSHOT.
+          #
+          # The count goes after a DOT, not a hyphen, and that is load-bearing. In
+          # Maven's ComparableVersion a dot-separated numeric segment outranks ANY
+          # hyphen-nested token, so these sort ABOVE the legacy `<tag>-<sha>-SNAPSHOT`
+          # snapshots still in the repo - whose SHA can tokenize to a huge integer
+          # (e.g. 678281c -> 678281) that would otherwise dwarf the count and mask
+          # every new snapshot from dependency bots. Among themselves, higher count =
+          # newer commit sorts higher, so bots pick the newest. Still sorts ABOVE the
+          # tag's release (no downgrade) and BELOW the next release. `--long` forces
+          # the -<N>-g<sha> suffix even on a tagged commit, so a bare `-SNAPSHOT`
+          # (which sorts below its base) is never produced. (The committed template's
+          # placeholder is a bare `-SNAPSHOT`, for local builds only.)
+          #
+          # Parsed right-to-left (describe = <tag>-<N>-g<sha>) so a hyphenated tag
+          # like v1.2.3-rc1 would still split correctly.
+          DESCRIBE=$(git describe --tags --long --match 'v[0-9]*') || { echo "::error::no v* tag to name the snapshot from"; exit 1; }
+          DESCRIBE=${DESCRIBE#v}
+          SHA=${DESCRIBE##*-}; REST=${DESCRIBE%-*}; COUNT=${REST##*-}; TAG=${REST%-*}
+          if [ "$REF_NAME" = master ]; then
+            echo "VERSION_NAME=${TAG}.${COUNT}-${SHA}-SNAPSHOT" >> "$GITHUB_ENV"
+          else
+            # A branch snapshot carries its slug in a hyphen-nested token behind a fixed `b-`, which
+            # sorts below every master snapshot of the same tag in Gradle and Maven (checked with both
+            # comparators, including digit-leading slugs and a master built exactly at a tag). A branch
+            # cut after a newer tag sorts above older-tag master snapshots until master publishes at
+            # that tag, so a consumer pins a branch snapshot by its exact version, never a range.
+            SLUG=$(printf '%s' "$REF_NAME" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-' | sed -E 's/-+/-/g; s/^-|-$//g' | cut -c1-32)
+            echo "VERSION_NAME=${TAG}-b-${SLUG}.${COUNT}-${SHA}-SNAPSHOT" >> "$GITHUB_ENV"
+          fi
+
+      - name: Set the version
+        run: scripts/set-version.sh "$VERSION_NAME"
+
+      - name: Build KMP package
+        run: ./kotlin build
+
+      - name: Stage artifacts locally
+        run: |
+          echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
+          KOTLIN_CLI_JAVA_OPTIONS="-Dmaven.repo.local=$RUNNER_TEMP/m2" ./kotlin publish mavenLocal
+
+      # Toolchains before 0.15.0 stage -wasmjs and -wasmwasi ids, which would strand consumers.
+      - name: Check the wasm artifact ids
+        run: >-
+          "$RELEASE_CHECKS" wasm-ids "$VERSION_NAME" protobufs-wasm-js protobufs-wasm-wasi
+          protobufs-serialization-wasm-js protobufs-serialization-wasm-wasi
+
+      - name: Publish snapshot to Maven Central
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.MAVEN_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          # The central-snapshots repository in published.module-template.yaml reads its credentials from this file.
+          umask 077
+          mkdir -p build
+          printf 'user=%s\npassword=%s\n' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" > build/central-snapshots.properties
+          ./kotlin publish central-snapshots
+          {
+            echo "### Published \`org.meshtastic:protobufs:$VERSION_NAME\`"
+            echo
+            echo "Add \`maven(\"https://central.sonatype.com/repository/maven-snapshots/\")\` to the consumer's repositories."
+          } >> "$GITHUB_STEP_SUMMARY"

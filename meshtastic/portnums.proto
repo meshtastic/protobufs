@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package meshtastic;
 
+import "meshtastic/field_metadata.proto";
+
 option csharp_namespace = "Meshtastic.Protobufs";
 option go_package = "github.com/meshtastic/go/generated";
 option java_outer_classname = "Portnums";
@@ -156,6 +158,23 @@ enum PortNum {
   NODE_STATUS_APP = 36;
 
   /*
+   * Beacon module broadcast packets.
+   * ENCODING: protobuf
+   * Periodically broadcast by nodes in beacon mode; received by nodes with MeshBeaconConfig.FLAG_LISTEN_ENABLED.
+   * Carries a text message plus optional channel/preset offers for client apps.
+   */
+  MESH_BEACON_APP = 37;
+
+  /*
+   * Acknowledged paging: alerts a person is expected to physically acknowledge, and the
+   * acknowledgements themselves.
+   * ENCODING: protobuf PagingPacket
+   * Distinct from ALERT_APP, which is a text message the recipient never confirms, and from a
+   * routing or delivery ACK, which says the packet arrived rather than that someone saw it.
+   */
+  PAGING_APP = 38;
+
+  /*
    * Provides a hardware serial interface to send and receive from the Meshtastic network.
    * Connect to the RX/TX pins of a device with 38400 8N1. Packets received from the Meshtastic
    * network is forwarded to the RX pin while sending a packet to TX will go out to the Mesh network.
@@ -176,8 +195,12 @@ enum PortNum {
    * Optional port for messages for the range test module.
    * ENCODING: ASCII Plaintext
    * NOTE: This portnum traffic is not sent to the public MQTT starting at firmware version 2.2.9
+   * Deprecated in 2.8: the Range Test module is compiled out of every firmware target, so nothing emits this portnum.
    */
-  RANGE_TEST_APP = 66;
+  RANGE_TEST_APP = 66 [
+    deprecated = true,
+    (meshtastic.enum_value_metadata) = {deprecated_since: "2.8.0"}
+  ];
 
   /*
    * Provides a format to send and receive telemetry data from the Meshtastic network.
@@ -234,7 +257,7 @@ enum PortNum {
 
   /*
    * LoraWAN Payload Transport
-   * ENCODING: compact binary LoRaWAN uplink (10-byte RF metadata + PHY payload) - see LoRaWANBridgeModule
+   * ENCODING: LoRaWANBridge protobuf, see lorawan_bridge.proto
    */
   LORAWAN_BRIDGE = 75;
 
@@ -257,6 +280,12 @@ enum PortNum {
    * TAKPacketV2 with zstd dictionary compression.
    */
   ATAK_PLUGIN_V2 = 78;
+
+  /* signed firmware updates over lora.
+   *
+   * ENCODING: binary (ota-common transport frames)
+   */
+  LORA_OTA_APP = 79;
 
   /*
    * GroupAlarm integration
