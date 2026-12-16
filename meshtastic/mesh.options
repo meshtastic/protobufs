@@ -55,6 +55,13 @@
 
 *ToRadio.payload_variant anonymous_oneof:true
 
+# max_size includes the NUL
+*ClientHello.app_id max_size:49
+*ClientHello.app_version max_size:49
+*ClientHello.library max_size:25
+*ClientHello.library_version max_size:33
+*ClientHello.protobufs_version max_size:33
+
 *FromRadio.payload_variant anonymous_oneof:true
 
 *Routing.variant anonymous_oneof:true
