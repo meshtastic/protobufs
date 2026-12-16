@@ -7,6 +7,9 @@
 set -euo pipefail
 
 dir=${1:-"$(dirname "${BASH_SOURCE[0]}")/.."}
+# Only the protobufs checkout's own tags count: a copy vendored without its .git would otherwise read the parent's.
+top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ "$(cd "$top" && pwd -P)" = "$(cd "$dir" && pwd -P)" ] || exit 0
 d=$(git -C "$dir" describe --tags --long --match 'v[0-9]*' --dirty 2>/dev/null) || exit 0
 
 dirty=
