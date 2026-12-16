@@ -39,7 +39,7 @@ func mustContain(t *testing.T, lang, content string, subs ...string) {
 }
 
 func TestEmitC(t *testing.T) {
-	_, out := emitC(testSchema, testEntries)
+	_, out := emitC(testSchema, testEntries, "")
 	mustContain(t, "c", out,
 		"double min_value;",
 		"const char * unit;",
@@ -51,7 +51,7 @@ func TestEmitC(t *testing.T) {
 }
 
 func TestEmitPython(t *testing.T) {
-	_, out := emitPython(testSchema, testEntries)
+	_, out := emitPython(testSchema, testEntries, "")
 	mustContain(t, "python", out,
 		// dynamic table
 		`("meshtastic.Config.PositionConfig", 8): {"diy_only": True}`,
@@ -65,7 +65,7 @@ func TestEmitPython(t *testing.T) {
 }
 
 func TestEmitTypeScript(t *testing.T) {
-	_, out := emitTypeScript(testSchema, testEntries)
+	_, out := emitTypeScript(testSchema, testEntries, "")
 	mustContain(t, "ts", out,
 		"minValue?: number;",
 		"unit?: string;",
@@ -80,7 +80,7 @@ func TestEmitTypeScript(t *testing.T) {
 }
 
 func TestEmitRust(t *testing.T) {
-	_, out := emitRust(testSchema, testEntries)
+	_, out := emitRust(testSchema, testEntries, "")
 	mustContain(t, "rust", out,
 		"pub min_value: Option<f64>,",
 		"pub unit: Option<&'static str>,",
@@ -102,7 +102,7 @@ func TestEmitRust(t *testing.T) {
 }
 
 func TestEmitSwift(t *testing.T) {
-	_, out := emitSwift(testSchema, testEntries)
+	_, out := emitSwift(testSchema, testEntries, "")
 	mustContain(t, "swift", out,
 		"public var minValue: Double? = nil",
 		// the registry row IS the API for a message field
@@ -126,21 +126,21 @@ func TestEmitSwift(t *testing.T) {
 func TestEmptyEntriesAreValid(t *testing.T) {
 	// No annotated fields: every target must still emit syntactically valid output.
 	for name, emit := range emitters {
-		_, out := emit(testSchema, nil)
+		_, out := emit(testSchema, nil, "")
 		if strings.TrimSpace(out) == "" {
 			t.Errorf("%s: empty-entry output should not be blank", name)
 		}
 	}
 	// C must not declare a zero-length array (non-standard); it falls back to COUNT 0.
-	_, c := emitC(testSchema, nil)
+	_, c := emitC(testSchema, nil, "")
 	mustContain(t, "c-empty", c, "#define MESHTASTIC_FIELD_METADATA_COUNT 0", "return NULL;")
 	// Rust empty struct literal must use the default tail.
-	_, r := emitRust(testSchema, nil)
+	_, r := emitRust(testSchema, nil, "")
 	if strings.Contains(r, "FIELD_METADATA: &[(&str, i32, FieldMetadata)] = &[\n];") == false {
 		t.Errorf("rust empty slice not rendered as expected:\n%s", r)
 	}
 	// Swift's empty dictionary literal is `[:]`; `[]` would not compile.
-	_, s := emitSwift(testSchema, nil)
+	_, s := emitSwift(testSchema, nil, "")
 	mustContain(t, "swift-empty", s, "static let registry: [String: FieldMetadata] = [:]\n")
 }
 
@@ -160,19 +160,19 @@ func TestEmitScalarValueRendering(t *testing.T) {
 		},
 	}}
 
-	_, c := emitC(schema, entries)
+	_, c := emitC(schema, entries, "")
 	mustContain(t, "c", c, "int64_t weight;", "double min_value;", ".min_value = 2", ".weight = 7")
 
-	_, py := emitPython(schema, entries)
+	_, py := emitPython(schema, entries, "")
 	mustContain(t, "python", py, `"min_value": 2`, `"weight": 7`)
 
-	_, ts := emitTypeScript(schema, entries)
+	_, ts := emitTypeScript(schema, entries, "")
 	mustContain(t, "ts", ts, "weight?: number;", "minValue: 2", "weight: 7")
 
-	_, rust := emitRust(schema, entries)
+	_, rust := emitRust(schema, entries, "")
 	mustContain(t, "rust", rust, "pub weight: Option<i64>,", "min_value: Some(2.0)", "weight: Some(7)")
 
-	_, swift := emitSwift(schema, entries)
+	_, swift := emitSwift(schema, entries, "")
 	mustContain(t, "swift", swift, "public var weight: Int64? = nil", "minValue: 2.0", "weight: 7")
 }
 
@@ -187,7 +187,7 @@ func TestEmitStringEscaping(t *testing.T) {
 		Fields: []metaField{{Name: "unit", Value: "a\\b\nc\rd\te"}},
 	}}
 	for _, emit := range []emitter{emitC, emitPython, emitTypeScript, emitRust, emitSwift} {
-		_, out := emit(schema, entries)
+		_, out := emit(schema, entries, "")
 		mustContain(t, "escape", out, `a\\b\nc\rd\te`)
 		if strings.ContainsAny(out, "\r") {
 			t.Errorf("escape: raw carriage return leaked into output:\n%s", out)
@@ -203,13 +203,13 @@ func TestEmitMultipleMessageTypes(t *testing.T) {
 		{MessageType: "meshtastic.B", TypePath: []string{"B"}, FieldName: "y", Tag: 1, Fields: []metaField{{Name: "diy_only", Value: true}}},
 		{MessageType: "meshtastic.A", TypePath: []string{"A"}, FieldName: "x", Tag: 1, Fields: []metaField{{Name: "diy_only", Value: true}}},
 	}
-	_, ts := emitTypeScript(schema, entries)
+	_, ts := emitTypeScript(schema, entries, "")
 	mustContain(t, "ts-multi", ts, "export const A = {", "export const B = {")
-	_, py := emitPython(schema, entries)
+	_, py := emitPython(schema, entries, "")
 	mustContain(t, "py-multi", py, "class A:", "class B:")
 	// Swift has no per-message extension for fields; the registry keys carry the
 	// namespacing instead.
-	_, swift := emitSwift(schema, entries)
+	_, swift := emitSwift(schema, entries, "")
 	mustContain(t, "swift-multi", swift, `"meshtastic.A#1"`, `"meshtastic.B#1"`)
 }
 
@@ -263,7 +263,7 @@ func TestEnumValueEntries(t *testing.T) {
 			Fields: []metaField{{Name: "label", Value: "Long Range - Fast"}},
 		},
 	}
-	_, out := emitSwift(schema, entries)
+	_, out := emitSwift(schema, entries, "")
 
 	mustContain(t, "swift-enum", out,
 		// one instance property for the enum type, keyed on rawValue
@@ -284,7 +284,7 @@ func TestEnumValueEntries(t *testing.T) {
 
 	// Every other target still renders both kinds without erroring.
 	for name, emit := range map[string]emitter{"c": emitC, "python": emitPython, "typescript": emitTypeScript, "rust": emitRust} {
-		_, o := emit(schema, entries)
+		_, o := emit(schema, entries, "")
 		mustContain(t, name, o, "meshtastic.Config.LoRaConfig.ModemPreset")
 	}
 }
@@ -308,7 +308,7 @@ func TestSwiftArgsFollowSchemaOrder(t *testing.T) {
 			{Name: "zzz_first", Value: false},
 		},
 	}}
-	_, out := emitSwift(schema, entries)
+	_, out := emitSwift(schema, entries, "")
 	mustContain(t, "swift-order", out, "FieldMetadata(zzzFirst: false, aaaSecond: true)")
 }
 
@@ -330,7 +330,7 @@ func TestSwiftLocalizesStringAttributes(t *testing.T) {
 		},
 	}}
 
-	_, swift := emitSwift(schema, entries)
+	_, swift := emitSwift(schema, entries, "")
 	mustContain(t, "swift-localized", swift,
 		`String(localized: "meshtastic.Config.LoRaConfig.hop_limit.label", `+
 			`defaultValue: "Hop Limit", `+
@@ -341,7 +341,7 @@ func TestSwiftLocalizesStringAttributes(t *testing.T) {
 
 	// Localization is Swift-only; the other targets still emit a plain literal.
 	for name, emit := range map[string]emitter{"c": emitC, "python": emitPython, "typescript": emitTypeScript, "rust": emitRust} {
-		_, out := emit(schema, entries)
+		_, out := emit(schema, entries, "")
 		if strings.Contains(out, "String(localized:") {
 			t.Errorf("%s: localization must not leak into non-Swift targets:\n%s", name, out)
 		}
@@ -369,7 +369,7 @@ func TestSwiftLeavesMachineReadableStringsAlone(t *testing.T) {
 		},
 	}}
 
-	_, swift := emitSwift(schema, entries)
+	_, swift := emitSwift(schema, entries, "")
 	mustContain(t, "swift-machine-readable", swift,
 		`sinceFirmware: "2.3.13"`,
 		`deprecatedSince: "2.9.9"`,

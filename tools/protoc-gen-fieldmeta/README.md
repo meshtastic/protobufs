@@ -146,9 +146,26 @@ go -C tools/protoc-gen-fieldmeta test ./...
 | --- | --- | --- |
 | `target` | yes | Output language: `c`, `python`, `typescript`, `rust`, `swift`. |
 | `attributes` | no | `+`-separated attribute names (e.g. `sensitive` or `sensitive+diy_only`). Only these attributes are emitted; an entry that sets none of them is dropped. An empty or unknown name is an error. Default: all attributes. |
+| `protobufs_version` | no | The protobufs version the bindings are generated from, stamped into one constant per target: `"2.8.3"` at a release tag, `"2.8.3+60.gc850826"` (commits past it, short hash, optional `.dirty`) past one. Anything else, or over 32 bytes, is an error. [`scripts/protobufs-version.sh`](../../scripts/protobufs-version.sh) prints the value for a checkout, empty when it has no tags. Default: empty. |
 
 Any other parameter is an error, so a misspelled `attributes` can't silently
 emit every attribute.
+
+Every target emits the protobufs version constant, empty when the parameter is
+absent, so a consumer can reference it unconditionally. Clients send it as
+`ClientHello.protobufs_version`:
+
+| Target | Constant |
+| --- | --- |
+| `c` | `meshtastic_PROTOBUFS_VERSION` |
+| `python` | `PROTOBUFS_VERSION` |
+| `typescript` | `PROTOBUFS_VERSION` (`FieldMeta.PROTOBUFS_VERSION` in the published package) |
+| `rust` | `PROTOBUFS_VERSION` |
+| `swift` | `FieldMetadataRegistry.protobufsVersion` |
+| Kotlin (Wire handler) | `FieldMetadataRegistry.protobufsVersion`, a plain `val` so a consumer reads the artifact it resolved |
+
+`protoc-gen-fieldmeta-swift` accepts `protobufs_version` too, with the same
+validation and output.
 
 With `attributes`, an entry is kept when it sets a selected attribute to any
 value, `false` included. Read the attribute's value: a row existing doesn't mean
@@ -181,9 +198,11 @@ go -C protobufs/tools/protoc-gen-fieldmeta build -o "$PWD/protoc-gen-fieldmeta" 
 ../nanopb-0.4.9/generator-bin/protoc --experimental_allow_proto3_optional \
   --plugin=protoc-gen-fieldmeta="$PWD/protoc-gen-fieldmeta" \
   "--nanopb_out=-S.cpp -v:../src/mesh/generated/" \
-  --fieldmeta_out=target=c,attributes=sensitive:../src/mesh/generated/ \
+  --fieldmeta_out=target=c,attributes=sensitive,protobufs_version="$(protobufs/scripts/protobufs-version.sh)":../src/mesh/generated/ \
   -I=../protobufs meshtastic/*.proto
 ```
+
+An empty `protobufs_version=` (a submodule without tags) leaves the constant empty.
 
 ### Apple (swift-protobuf)
 

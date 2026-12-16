@@ -40,7 +40,7 @@ import okio.Path
  * directory, which the KMP build wires into `commonMain` - so it is queryable on every KMP target
  * (JVM, Android, JS, Wasm, Native) with no reflection and no runtime cost.
  */
-class FieldMetadataRegistryHandler : SchemaHandler() {
+class FieldMetadataRegistryHandler(private val protobufsVersion: String = "") : SchemaHandler() {
 
     private data class Entry(
         val messageType: String, // fully-qualified, e.g. "meshtastic.Config.PositionConfig"
@@ -277,6 +277,13 @@ class FieldMetadataRegistryHandler : SchemaHandler() {
         appendLine(" * or `role.metadata`); use [get] for generic walking.")
         appendLine(" */")
         appendLine("public object FieldMetadataRegistry {")
+        appendLine("    /**")
+        appendLine("     * Protobufs version these bindings were generated from: \"2.8.3\" at a release tag,")
+        appendLine("     * \"2.8.3+60.gc850826\" past it, empty if unknown.")
+        appendLine("     */")
+        // A plain val, not const: a consumer reads the value of the artifact it resolved, not one inlined at its compile time.
+        appendLine("    public val protobufsVersion: String = ${protobufsVersion.quote()}")
+        appendLine()
         // Fully-qualify the stdlib Map: the schema defines a `meshtastic.Map` message generated
         // into this same package, which would otherwise shadow `kotlin.collections.Map`.
         appendLine("    private val byType: kotlin.collections.Map<String, kotlin.collections.Map<Int, FieldMetadata>> = mapOf(")
@@ -344,12 +351,21 @@ class FieldMetadataRegistryHandler : SchemaHandler() {
  * its public no-arg constructor (see [SchemaHandler.Factory]); kept top-level so the FQCN string
  * has no nested-class `$` ambiguity.
  */
-class FieldMetadataRegistryHandlerFactory : SchemaHandler.Factory {
+class FieldMetadataRegistryHandlerFactory(private val protobufsVersion: String = "") : SchemaHandler.Factory {
     override fun create(
         includes: List<String>,
         excludes: List<String>,
         exclusive: Boolean,
         outDirectory: String,
         options: Map<String, String>,
-    ): SchemaHandler = FieldMetadataRegistryHandler()
+    ): SchemaHandler = FieldMetadataRegistryHandler(protobufsVersion)
+}
+
+/** Same rule as protoc-gen-fieldmeta: empty, "X.Y.Z" or "X.Y.Z+N.g<7-12 hex>[.dirty]", at most 32 bytes. */
+internal fun requireValidProtobufsVersion(v: String) {
+    if (v.isEmpty()) return
+    val pattern = Regex("""^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\+(0|[1-9][0-9]*)\.g[0-9a-f]{7,12}(\.dirty)?)?$""")
+    require(v.length <= 32 && pattern.matches(v)) {
+        "protobufsVersion '$v': want X.Y.Z or X.Y.Z+N.g<7-12 hex>[.dirty], at most 32 bytes"
+    }
 }

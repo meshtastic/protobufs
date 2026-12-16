@@ -54,20 +54,24 @@ struct FieldMetaSwiftGenerator: CodeGenerator {
         protoCompilerContext: any ProtoCompilerContext,
         generatorOutputs: any GeneratorOutputs
     ) throws {
-        // Accept only an optional `target=swift`, so the Go plugin's invocation
-        // works unchanged. `attributes=` is implemented by the Go plugin only;
-        // rejecting it (and any other key) keeps a build from silently getting
-        // every attribute.
+        // Accept only an optional `target=swift` and `protobufs_version=`, so the Go
+        // plugin's invocation works unchanged. `attributes=` is implemented by the Go
+        // plugin only; rejecting it (and any other key) keeps a build from silently
+        // getting every attribute.
+        var protobufsVersion = ""
         for (key, value) in parameter.parsedPairs {
             switch key {
             case "target":
                 guard value == "swift" else {
                     throw GenError.message("parameter 'target=\(value)': this plugin only emits swift")
                 }
+            case "protobufs_version":
+                try validateProtobufsVersion(value)
+                protobufsVersion = value
             case "attributes":
                 throw GenError.message("parameter 'attributes' is not supported by protoc-gen-fieldmeta-swift; use protoc-gen-fieldmeta (Go) with target=swift")
             default:
-                throw GenError.message("unknown parameter '\(key)' (only target=swift is accepted)")
+                throw GenError.message("unknown parameter '\(key)' (only target=swift and protobufs_version are accepted)")
             }
         }
 
@@ -208,6 +212,8 @@ struct FieldMetaSwiftGenerator: CodeGenerator {
         // Low-level table + dynamic lookup. Entries sorted by (proto type, tag),
         // matching the Go plugin.
         out += "public enum FieldMetadataRegistry {\n"
+        out += "    /// Protobufs version these bindings were generated from: \"2.8.3\" at a release tag, \"2.8.3+60.gc850826\" past it, empty if unknown.\n"
+        out += "    public static let protobufsVersion = \(swiftStringLiteral(protobufsVersion))\n\n"
         out += "    // Keyed by \"\\(messageType)#\\(tag)\".\n"
         let sortedEntries = entries.sorted { a, b in
             a.protoTypeName != b.protoTypeName ? a.protoTypeName < b.protoTypeName : a.tag < b.tag
@@ -381,6 +387,18 @@ struct FieldMetaSwiftGenerator: CodeGenerator {
         switch type {
         case .int64, .sint64, .sfixed64, .uint64, .fixed64: return true
         default: return false
+        }
+    }
+
+    /// Same rule as the Go plugin: empty, "X.Y.Z" or "X.Y.Z+N.g<7-12 hex>[.dirty]", at most 32 bytes.
+    private func validateProtobufsVersion(_ v: String) throws {
+        if v.isEmpty { return }
+        guard v.utf8.count <= 32 else {
+            throw GenError.message("parameter 'protobufs_version=\(v)': longer than 32 bytes")
+        }
+        let pattern = #"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\+(0|[1-9][0-9]*)\.g[0-9a-f]{7,12}(\.dirty)?)?$"#
+        guard v.range(of: pattern, options: .regularExpression) != nil else {
+            throw GenError.message("parameter 'protobufs_version=\(v)': want X.Y.Z or X.Y.Z+N.g<7-12 hex>[.dirty]")
         }
     }
 
