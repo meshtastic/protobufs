@@ -3508,7 +3508,95 @@ message ToRadio {
      * Heartbeat message (used to keep the device connection awake on serial)
      */
     Heartbeat heartbeat = 7;
+
+    /*
+     * Names the client software, sent as the first ToRadio on a link, before want_config_id.
+     * Optional and self-declared: the radio logs it and never gates anything on it.
+     */
+    ClientHello client_hello = 9;
   }
+}
+
+/*
+ * Self-declared description of the client software on a local link, for attribution and debugging.
+ * Untrusted text: never use it to enable, disable or change a feature.
+ * Carries no user or device identifiers (no user name, node ID, device model, OS version, install ID, locale or location).
+ */
+message ClientHello {
+  /*
+   * The operating system the client runs on
+   */
+  enum Platform {
+    /*
+     * Not set
+     */
+    PLATFORM_UNSET = 0;
+
+    /*
+     * Android
+     */
+    ANDROID = 1;
+
+    /*
+     * iOS and iPadOS
+     */
+    IOS = 2;
+
+    /*
+     * macOS
+     */
+    MACOS = 3;
+
+    /*
+     * Windows
+     */
+    WINDOWS = 4;
+
+    /*
+     * Linux
+     */
+    LINUX = 5;
+
+    /*
+     * A browser
+     */
+    WEB = 6;
+
+    /*
+     * Firmware on a device, such as the on-device UI
+     */
+    EMBEDDED = 7;
+  }
+
+  /*
+   * Stable lowercase reverse-DNS identifier of the app, [a-z0-9._-], the same on every install, e.g. "org.example.app"
+   */
+  string app_id = 1;
+
+  /*
+   * The version the user sees, e.g. "2.8.6"; a non-release build appends semver build metadata naming its commit, e.g. "2.8.6+g1a2b3c4.debug"
+   */
+  string app_version = 2;
+
+  /*
+   * The operating system the client runs on
+   */
+  Platform platform = 3;
+
+  /*
+   * The client library the app is built on, if any, e.g. "meshtastic-python"
+   */
+  string library = 4;
+
+  /*
+   * The library's version, in the same form as app_version
+   */
+  string library_version = 5;
+
+  /*
+   * The protobufs the client's bindings were generated from: "2.8.3" for a release, "2.8.3+60.gc850826" past it; empty if unknown
+   */
+  string protobufs_version = 6;
 }
 
 /*
