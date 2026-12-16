@@ -168,20 +168,26 @@ message DeviceUIConfig {
 
   /*
    * Screen orientation for devices with a rotatable display.
-   * The setting is applied when the device reboots after it was changed.
+   * UNSPECIFIED leaves the board's factory orientation untouched.
+   * PORTRAIT and LANDSCAPE are applied when the device reboots after the setting was changed.
    */
   ScreenOrientation screen_orientation = 21;
 
   enum ScreenOrientation {
     /*
-     * Portrait orientation (default).
+     * Leave the factory-specified orientation (default).
      */
-    PORTRAIT = 0;
+    UNSPECIFIED = 0;
+
+    /*
+     * Portrait orientation.
+     */
+    PORTRAIT = 1;
 
     /*
      * Landscape orientation (rotated 90 degrees).
      */
-    LANDSCAPE = 1;
+    LANDSCAPE = 2;
   }
 }
 
