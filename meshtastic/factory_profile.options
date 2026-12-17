@@ -14,3 +14,4 @@
 # 128 x 64 pixels at 1 bit per pixel
 *OemSplash.image_xbm max_size:1024
 *FactoryProfile.ringtone max_size:231
+*EventMode.hop_limit int_size:8

@@ -4,6 +4,7 @@ package meshtastic;
 
 import "meshtastic/channel.proto";
 import "meshtastic/localonly.proto";
+import "meshtastic/mesh.proto";
 
 option csharp_namespace = "Meshtastic.Protobufs";
 option go_package = "github.com/meshtastic/go/generated";
@@ -27,14 +28,18 @@ option swift_prefix = "";
  *   without networking or with TLS the build lacks, and the packet signature policy becomes
  *   COMPATIBLE without XEdDSA.
  *
+ * event_mode is different: it is part of the image rather than a default, so it applies on every
+ * boot and nothing on the device can turn it off. See EventMode.
+ *
  * The firmware rejects the whole profile, and boots with its usual defaults, if it fails to decode
  * or if any value is out of range or unsafe for every device flashed from one image. That includes
  * config.security.private_key or public_key; a non-zero version field; the ROUTER, ROUTER_LATE and
  * LOST_AND_FOUND roles; an admin key that is not a usable 32-byte Curve25519 public key; managed mode
  * without an admin key, a LoRa region, transmit, or PKI in the build; a channel PSK that is not 1, 16
  * or 32 bytes, or the 1-byte index 0; LoRa frequency or duty-cycle overrides; a preset, custom modem
- * or frequency slot the region doesn't allow; a licensed-only region; and a 2.4 GHz region on a
- * build without a 2.4 GHz radio.
+ * or frequency slot the region doesn't allow; a licensed-only region; a 2.4 GHz region on a build
+ * without a 2.4 GHz radio; and an event_mode hop limit above 7 or an edition that isn't a known
+ * event edition.
  */
 message FactoryProfile {
   /*
@@ -96,6 +101,32 @@ message FactoryProfile {
    * Notification ringtone in RTTTL format. Empty keeps the firmware default.
    */
   string ringtone = 11;
+
+  /*
+   * Runs the firmware in event mode, as a build with USERPREFS_EVENT_MODE does. Absent means normal
+   * mode. Event mode is decided at boot from the image, is not a config setting, and can't be turned
+   * off by a client, an admin message or a factory reset; only flashing another image removes it.
+   * The device keeps the event's config and channels apart from its own, and its own come back
+   * when an image without event mode is flashed.
+   */
+  EventMode event_mode = 12;
+
+  /*
+   * Event mode settings.
+   */
+  message EventMode {
+    /*
+     * Hop limit for packets this node sends, 0 to 7; relayed packets are held one below it.
+     * Absent uses the firmware's event default of 3.
+     */
+    optional uint32 hop_limit = 1;
+
+    /*
+     * Edition the node reports in MyNodeInfo.firmware_edition, so clients show the event. Must be
+     * an event edition: 16 or above and known to the firmware.
+     */
+    FirmwareEdition edition = 2;
+  }
 
   /*
    * A fixed location.
