@@ -1950,6 +1950,16 @@ message Config {
        * Connectionless peer communication using ESP-NOW.
        */
       TRANSPORT_ESP_NOW = 26 [(meshtastic.enum_value_metadata) = {label: "ESP-NOW"}];
+
+      /*
+       * Mercury HF data link. Use this key instead of generic OFDM for a Mercury endpoint.
+       */
+      TRANSPORT_MERCURY = 27 [(meshtastic.enum_value_metadata) = {label: "Mercury"}];
+
+      /*
+       * FreeDATA service carrying mesh packets independently of a direct FreeDV modem link.
+       */
+      TRANSPORT_FREEDATA = 28 [(meshtastic.enum_value_metadata) = {label: "FreeDATA"}];
     }
 
     /*
@@ -2006,6 +2016,12 @@ message Config {
        * AX.25 UI using Robust Packet Radio (RPR) for HF links.
        */
       ROBUST_PACKET = 5 [(meshtastic.enum_value_metadata) = {label: "Robust Packet Radio"}];
+
+      /*
+       * AX.25 UI with callsign and SSID encoded in the compressed IL2P Type 1 header.
+       * Use TRANSPORT_AX25 for these frames. TRANSPORT_IL2P_TYPE_0 carries direct mesh payloads.
+       */
+      IL2P_TYPE_1 = 6 [(meshtastic.enum_value_metadata) = {label: "IL2P Type 1"}];
     }
 
     /*

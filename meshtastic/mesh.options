@@ -154,4 +154,4 @@
 # for future short reasons without forcing nanopb to use callbacks.
 *LockdownStatus.lock_reason max_size:32
 
-*DeviceMetadata.supported_transports max_count:23
+*DeviceMetadata.supported_transports max_count:25

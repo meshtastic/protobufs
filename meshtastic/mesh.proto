@@ -1942,6 +1942,16 @@ message MeshPacket {
      * Received in an ESP-NOW frame.
      */
     TRANSPORT_ESP_NOW = 26;
+
+    /*
+     * Received through a Mercury HF data link.
+     */
+    TRANSPORT_MERCURY = 27;
+
+    /*
+     * Received through the FreeDATA service, regardless of its underlying modem.
+     */
+    TRANSPORT_FREEDATA = 28;
   }
 
   /*
