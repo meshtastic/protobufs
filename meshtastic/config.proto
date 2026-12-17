@@ -1925,6 +1925,31 @@ message Config {
        * Compact mesh packets carried directly in the transparent payload of an IL2P Type 0 frame.
        */
       TRANSPORT_IL2P_TYPE_0 = 21 [(meshtastic.enum_value_metadata) = {label: "IL2P Type 0"}];
+
+      /*
+       * An ARDOP data modem link.
+       */
+      TRANSPORT_ARDOP = 22 [(meshtastic.enum_value_metadata) = {label: "ARDOP"}];
+
+      /*
+       * A FreeDV packet data link, independent of voice operation.
+       */
+      TRANSPORT_FREEDV_DATA = 23 [(meshtastic.enum_value_metadata) = {label: "FreeDV Data"}];
+
+      /*
+       * A direct packet link using the modulation selected in RawRadioConfig.
+       */
+      TRANSPORT_RAW_RADIO = 24 [(meshtastic.enum_value_metadata) = {label: "Raw packet radio"}];
+
+      /*
+       * Mesh packets carried directly in IEEE 802.15.4 MAC frames.
+       */
+      TRANSPORT_IEEE_802154 = 25 [(meshtastic.enum_value_metadata) = {label: "IEEE 802.15.4"}];
+
+      /*
+       * Connectionless peer communication using ESP-NOW.
+       */
+      TRANSPORT_ESP_NOW = 26 [(meshtastic.enum_value_metadata) = {label: "ESP-NOW"}];
     }
 
     /*
@@ -1976,6 +2001,11 @@ message Config {
        * AX.25 UI over Bell 202 AFSK at 1200 bit/s with FX.25 forward error correction.
        */
       FX25_AFSK_1200 = 4 [(meshtastic.enum_value_metadata) = {label: "FX.25 AFSK 1200"}];
+
+      /*
+       * AX.25 UI using Robust Packet Radio (RPR) for HF links.
+       */
+      ROBUST_PACKET = 5 [(meshtastic.enum_value_metadata) = {label: "Robust Packet Radio"}];
     }
 
     /*
@@ -1996,6 +2026,44 @@ message Config {
   }
 
   /*
+   * Shared modulation selection for TRANSPORT_RAW_RADIO. A dedicated link
+   * such as AX.25 or raw HDLC keeps its own key regardless of modulation.
+   * Only TransportConfig.enabled switches this link on.
+   */
+  message RawRadioConfig {
+    /*
+     * Modulation family for the direct packet link. The endpoints must agree
+     * separately on framing, symbol rate, coding and radio settings.
+     */
+    enum Profile {
+      /*
+       * No modulation selected. Leave this link inactive for unknown or unsupported profiles.
+       */
+      PROFILE_UNSPECIFIED = 0;
+
+      /*
+       * Phase-shift keying for a direct narrowband packet link.
+       */
+      PSK = 1 [(meshtastic.enum_value_metadata) = {label: "PSK"}];
+
+      /*
+       * Direct frequency-shift keying of the RF carrier.
+       */
+      FSK = 2 [(meshtastic.enum_value_metadata) = {label: "Raw FSK"}];
+
+      /*
+       * Audio frequency-shift keying without an AX.25 wrapper.
+       */
+      AFSK = 3 [(meshtastic.enum_value_metadata) = {label: "Raw AFSK"}];
+    }
+
+    /*
+     * Expected modulation. Selecting a profile does not authorize transmission.
+     */
+    Profile profile = 1;
+  }
+
+  /*
    * Payload Variant
    */
   oneof payload_variant {
@@ -2011,5 +2079,6 @@ message Config {
     DeviceUIConfig device_ui = 10;
     TransportConfig transport = 11;
     AX25Config ax25 = 12;
+    RawRadioConfig raw_radio = 13;
   }
 }

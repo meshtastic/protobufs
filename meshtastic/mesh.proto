@@ -1917,6 +1917,31 @@ message MeshPacket {
      * Received directly in an IL2P Type 0 payload without an inner AX.25 frame.
      */
     TRANSPORT_IL2P_TYPE_0 = 21;
+
+    /*
+     * Received over an ARDOP data link.
+     */
+    TRANSPORT_ARDOP = 22;
+
+    /*
+     * Received through a FreeDV data mode.
+     */
+    TRANSPORT_FREEDV_DATA = 23;
+
+    /*
+     * Received over the raw PSK, FSK or AFSK link.
+     */
+    TRANSPORT_RAW_RADIO = 24;
+
+    /*
+     * Received directly over IEEE 802.15.4.
+     */
+    TRANSPORT_IEEE_802154 = 25;
+
+    /*
+     * Received in an ESP-NOW frame.
+     */
+    TRANSPORT_ESP_NOW = 26;
   }
 
   /*

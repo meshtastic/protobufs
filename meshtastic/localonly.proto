@@ -74,6 +74,11 @@ message LocalConfig {
    * AX.25 link settings shared by all modem implementations
    */
   Config.AX25Config ax25 = 11;
+
+  /*
+   * Shared raw packet radio settings
+   */
+  Config.RawRadioConfig raw_radio = 12;
 }
 
 message LocalModuleConfig {

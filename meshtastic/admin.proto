@@ -93,6 +93,11 @@ message AdminMessage {
      * AX.25 link settings
      */
     AX25_CONFIG = 11;
+
+    /*
+     * Shared raw packet radio settings
+     */
+    RAW_RADIO_CONFIG = 12;
   }
 
   /*
