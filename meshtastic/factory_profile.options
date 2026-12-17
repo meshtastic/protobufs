@@ -13,3 +13,4 @@
 *OemSplash.image_height int_size:8
 # 128 x 64 pixels at 1 bit per pixel
 *OemSplash.image_xbm max_size:1024
+*FactoryProfile.ringtone max_size:231

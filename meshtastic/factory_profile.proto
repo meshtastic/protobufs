@@ -76,6 +76,36 @@ message FactoryProfile {
   OemSplash splash = 9;
 
   /*
+   * Fixed position. When present the node starts with position.fixed_position on, at this location.
+   */
+  FixedPosition fixed_position = 10;
+
+  /*
+   * Notification ringtone in RTTTL format. Empty keeps the firmware default.
+   */
+  string ringtone = 11;
+
+  /*
+   * A fixed location.
+   */
+  message FixedPosition {
+    /*
+     * Latitude in degrees * 1e7, -900000000 to 900000000.
+     */
+    sfixed32 latitude_i = 1;
+
+    /*
+     * Longitude in degrees * 1e7, -1800000000 to 1800000000.
+     */
+    sfixed32 longitude_i = 2;
+
+    /*
+     * Altitude in meters above mean sea level.
+     */
+    int32 altitude = 3;
+  }
+
+  /*
    * Custom boot screen.
    */
   message OemSplash {
