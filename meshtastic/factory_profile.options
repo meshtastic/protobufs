@@ -1,0 +1,15 @@
+# options for nanopb
+# https://jpa.kapsi.fi/nanopb/docs/reference.html#proto-file-options
+
+*FactoryProfile.version int_size:8
+*FactoryProfile.name max_size:41
+*FactoryProfile.long_name max_size:25
+*FactoryProfile.short_name max_size:5
+*FactoryProfile.channels max_count:8
+*FactoryProfile.canned_messages max_size:201
+
+*OemSplash.text max_size:41
+*OemSplash.image_width int_size:8
+*OemSplash.image_height int_size:8
+# 128 x 64 pixels at 1 bit per pixel
+*OemSplash.image_xbm max_size:1024

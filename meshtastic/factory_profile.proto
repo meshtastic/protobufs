@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package meshtastic;
+
+import "meshtastic/channel.proto";
+import "meshtastic/localonly.proto";
+
+option csharp_namespace = "Meshtastic.Protobufs";
+option go_package = "github.com/meshtastic/go/generated";
+option java_outer_classname = "FactoryProfileProtos";
+option java_package = "org.meshtastic.proto";
+option swift_prefix = "";
+
+/*
+ * Factory defaults that a flasher writes into the reserved profile slot of a stock firmware image,
+ * so a mesh or event can ship its own defaults without building firmware.
+ *
+ * The firmware applies a profile on first boot and on every factory reset, on top of its own
+ * defaults and any compiled-in userPrefs. It is a merge, not a replacement: only fields present on
+ * the wire change a value. A proto3 encoder omits zero values, so to override a non-zero default
+ * with zero or false (for example config.lora.tx_enabled = false) the writer must encode that
+ * field explicitly.
+ *
+ * The firmware rejects the whole profile, and boots with its usual defaults, if it fails to
+ * decode or if any value is out of range for this firmware.
+ */
+message FactoryProfile {
+  /*
+   * Format version of this message. Writers set 1. Firmware ignores a profile whose version is
+   * higher than the one it understands, so an incompatible change must bump this.
+   */
+  uint32 version = 1;
+
+  /*
+   * Name of the profile, such as the event or mesh it was made for. Shown to the user, never
+   * transmitted.
+   */
+  string name = 2;
+
+  /*
+   * Owner long name. Empty keeps the firmware's generated name.
+   */
+  string long_name = 3;
+
+  /*
+   * Owner short name. Empty keeps the firmware's generated name.
+   */
+  string short_name = 4;
+
+  /*
+   * Device configuration, merged field by field onto the firmware defaults.
+   * Includes the LoRa region, modem preset and frequency slot, and the admin keys and managed
+   * mode in config.security.
+   */
+  LocalConfig config = 5;
+
+  /*
+   * Module configuration, merged field by field onto the firmware defaults.
+   */
+  LocalModuleConfig module_config = 6;
+
+  /*
+   * Channels, in index order: entry 0 is the primary channel, the rest are secondary.
+   * When any entry is present the list replaces the default channels; when empty they are kept.
+   */
+  repeated ChannelSettings channels = 7;
+
+  /*
+   * Canned messages, separated by '|'. Empty keeps the firmware default.
+   */
+  string canned_messages = 8;
+
+  /*
+   * Boot screen logo and text. Absent keeps the stock boot screen.
+   */
+  OemSplash splash = 9;
+
+  /*
+   * Custom boot screen.
+   */
+  message OemSplash {
+    /*
+     * Font size of the text under the logo.
+     */
+    enum FontSize {
+      /*
+       * Small font.
+       */
+      SMALL = 0;
+
+      /*
+       * Medium font.
+       */
+      MEDIUM = 1;
+
+      /*
+       * Large font.
+       */
+      LARGE = 2;
+    }
+
+    /*
+     * Text shown under the logo.
+     */
+    string text = 1;
+
+    /*
+     * Font size of text.
+     */
+    FontSize font_size = 2;
+
+    /*
+     * Logo width in pixels, 1 to 128.
+     */
+    uint32 image_width = 3;
+
+    /*
+     * Logo height in pixels, 1 to 64.
+     */
+    uint32 image_height = 4;
+
+    /*
+     * Logo in XBM format: rows top to bottom, each row padded to whole bytes, least significant
+     * bit first. Must be exactly ceil(image_width / 8) * image_height bytes.
+     */
+    bytes image_xbm = 5;
+  }
+}
