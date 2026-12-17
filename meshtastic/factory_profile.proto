@@ -22,7 +22,9 @@ option swift_prefix = "";
  *   non-zero default with zero or false (for example module_config.mqtt.encryption_enabled = false)
  *   the writer must encode that field explicitly. Proto3 encoders omit zero values, so do not
  *   decode a profile and re-encode it with generated proto3 code: the explicit zeros are lost.
- * - A repeated field that is present, such as config.security.admin_key, replaces the default list.
+ * - A repeated field with at least one entry, such as config.security.admin_key, replaces the default
+ *   list. An empty list is the same as an absent one on the wire, so it keeps the default: a profile
+ *   can't empty a list.
  * - The device keeps its own key pair and its config and module_config version fields.
  * - A setting the build can't run is changed as a client's set-config would be: MQTT is turned off
  *   without networking or with TLS the build lacks, and the packet signature policy becomes
@@ -33,18 +35,18 @@ option swift_prefix = "";
  *
  * The firmware rejects the whole profile, and boots with its usual defaults, if it fails to decode
  * or if any value is out of range or unsafe for every device flashed from one image. That includes
- * config.security.private_key or public_key; a non-zero version field; the ROUTER, ROUTER_LATE and
- * LOST_AND_FOUND roles; an admin key that is not a usable 32-byte Curve25519 public key; managed mode
- * without an admin key, a LoRa region, transmit, or PKI in the build; a channel PSK that is not 1, 16
- * or 32 bytes, or the 1-byte index 0; LoRa frequency or duty-cycle overrides; a preset, custom modem
- * or frequency slot the region doesn't allow; a licensed-only region; a 2.4 GHz region on a build
- * without a 2.4 GHz radio; and an event_mode hop limit above 7 or an edition that isn't a known
- * event edition.
+ * a version of 0 or newer than the firmware understands; config.security.private_key or public_key;
+ * a non-zero config.version or module_config.version; the ROUTER, ROUTER_LATE and LOST_AND_FOUND
+ * roles; an admin key that is not a usable 32-byte Curve25519 public key; managed mode without an
+ * admin key, a LoRa region, transmit, or PKI in the build; a channel PSK that is not 1, 16 or 32
+ * bytes, or the 1-byte index 0; LoRa frequency or duty-cycle overrides; a preset, custom modem or
+ * frequency slot the region doesn't allow; a licensed-only region; a 2.4 GHz region on a build
+ * without a 2.4 GHz radio; and an event_mode hop limit above 7 or an edition outside 16 to 127.
  */
 message FactoryProfile {
   /*
-   * Format version of this message. Writers set 1. Firmware ignores a profile whose version is
-   * higher than the one it understands, so an incompatible change must bump this.
+   * Format version of this message. Writers set 1. The firmware rejects a profile whose version is 0
+   * or higher than the one it understands, so an incompatible change must bump this.
    */
   uint32 version = 1;
 
@@ -123,7 +125,8 @@ message FactoryProfile {
 
     /*
      * Edition the node reports in MyNodeInfo.firmware_edition, so clients show the event. Must be
-     * an event edition: 16 or above and known to the firmware.
+     * 16 to 127, the event editions and DIY_EDITION. The firmware accepts any value in that range,
+     * including editions added after it was built.
      */
     FirmwareEdition edition = 2;
   }
@@ -143,13 +146,15 @@ message FactoryProfile {
     sfixed32 longitude_i = 2;
 
     /*
-     * Altitude in meters above mean sea level.
+     * Altitude in meters above mean sea level. Absent leaves the altitude unset, as it does in
+     * Position.
      */
-    int32 altitude = 3;
+    optional int32 altitude = 3;
   }
 
   /*
-   * Custom boot screen.
+   * Custom boot screen. A splash with text only leaves image_width, image_height and image_xbm
+   * unset.
    */
   message OemSplash {
     /*
@@ -183,12 +188,12 @@ message FactoryProfile {
     FontSize font_size = 2;
 
     /*
-     * Logo width in pixels, 1 to 128.
+     * Logo width in pixels, 1 to 128, or 0 for a splash with text only.
      */
     uint32 image_width = 3;
 
     /*
-     * Logo height in pixels, 1 to 64.
+     * Logo height in pixels, 1 to 64, or 0 for a splash with text only.
      */
     uint32 image_height = 4;
 
