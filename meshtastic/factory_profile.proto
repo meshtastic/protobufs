@@ -16,13 +16,25 @@ option swift_prefix = "";
  * so a mesh or event can ship its own defaults without building firmware.
  *
  * The firmware applies a profile on first boot and on every factory reset, on top of its own
- * defaults and any compiled-in userPrefs. It is a merge, not a replacement: only fields present on
- * the wire change a value. A proto3 encoder omits zero values, so to override a non-zero default
- * with zero or false (for example config.lora.tx_enabled = false) the writer must encode that
- * field explicitly.
+ * defaults and any compiled-in userPrefs. It is a merge, not a replacement:
+ * - A field present on the wire overrides the default; an absent field keeps it. To override a
+ *   non-zero default with zero or false (for example module_config.mqtt.encryption_enabled = false)
+ *   the writer must encode that field explicitly. Proto3 encoders omit zero values, so do not
+ *   decode a profile and re-encode it with generated proto3 code: the explicit zeros are lost.
+ * - A repeated field that is present, such as config.security.admin_key, replaces the default list.
+ * - The device keeps its own key pair and its config and module_config version fields.
+ * - A setting the build can't run is changed as a client's set-config would be: MQTT is turned off
+ *   without networking or with TLS the build lacks, and the packet signature policy becomes
+ *   COMPATIBLE without XEdDSA.
  *
- * The firmware rejects the whole profile, and boots with its usual defaults, if it fails to
- * decode or if any value is out of range for this firmware.
+ * The firmware rejects the whole profile, and boots with its usual defaults, if it fails to decode
+ * or if any value is out of range or unsafe for every device flashed from one image. That includes
+ * config.security.private_key or public_key; a non-zero version field; the ROUTER, ROUTER_LATE and
+ * LOST_AND_FOUND roles; an admin key that is not a usable 32-byte Curve25519 public key; managed mode
+ * without an admin key, a LoRa region, transmit, or PKI in the build; a channel PSK that is not 1, 16
+ * or 32 bytes, or the 1-byte index 0; LoRa frequency or duty-cycle overrides; a preset, custom modem
+ * or frequency slot the region doesn't allow; a licensed-only region; and a 2.4 GHz region on a
+ * build without a 2.4 GHz radio.
  */
 message FactoryProfile {
   /*
