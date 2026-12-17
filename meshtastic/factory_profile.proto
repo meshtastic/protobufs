@@ -19,10 +19,13 @@ option swift_prefix = "";
  *
  * The firmware applies a profile on first boot and on every factory reset, on top of its own
  * defaults and any compiled-in userPrefs. It is a merge, not a replacement:
- * - A setting the profile carries overrides the default; one it leaves out keeps it. Every setting
- *   has explicit presence, so one set to 0, false or empty still overrides a non-zero default (for
- *   example module_config.mqtt.encryption_enabled = false). Generated code in any language keeps
- *   that, including when a profile is decoded, edited and encoded again.
+ * - A setting in config or module_config that the profile carries overrides the default; one it
+ *   leaves out keeps it. Those settings have explicit presence, so one set to 0, false or empty
+ *   still overrides a non-zero default (for example module_config.mqtt.encryption_enabled = false).
+ *   Generated code in any language keeps that, including when a profile is decoded, edited and
+ *   encoded again.
+ * - The top-level strings (long_name, short_name, canned_messages, ringtone) have no presence: an
+ *   empty one keeps the firmware default.
  * - A repeated field with at least one entry, such as config.security.admin_key, replaces the default
  *   list. An empty list is the same as an absent one on the wire, so it keeps the default: a profile
  *   can't empty a list.
@@ -111,10 +114,11 @@ message FactoryProfile {
   EventMode event_mode = 12;
 
   /*
-   * The device settings a profile can set: a subset of LocalConfig with the same field names and
-   * numbers, so its bytes are those of a LocalConfig holding the same values. Every scalar has
-   * explicit presence. To let profiles set another LocalConfig field, add it here with its
-   * LocalConfig number and teach the firmware to apply it.
+   * The device settings a profile can set: a subset of LocalConfig with the same field names,
+   * numbers and types, so LocalConfig bytes decode as a ConfigDefaults. Every scalar has explicit
+   * presence, which LocalConfig lacks: decoding a profile's config as a LocalConfig and encoding it
+   * again drops an explicit 0 or false. To let profiles set another LocalConfig field, add it here
+   * with its LocalConfig number and teach the firmware to apply it.
    */
   message ConfigDefaults {
     /*
@@ -289,8 +293,8 @@ message FactoryProfile {
   }
 
   /*
-   * The module settings a profile can set: a subset of LocalModuleConfig with the same field names
-   * and numbers.
+   * The module settings a profile can set: a subset of LocalModuleConfig with the same field names,
+   * numbers and types, and explicit presence on every scalar, as in ConfigDefaults.
    */
   message ModuleConfigDefaults {
     /*
