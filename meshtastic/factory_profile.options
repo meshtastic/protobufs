@@ -15,3 +15,16 @@
 *OemSplash.image_xbm max_size:1024
 *FactoryProfile.ringtone max_size:231
 *EventMode.hop_limit int_size:8
+
+# Same sizes as the LocalConfig and LocalModuleConfig fields they mirror
+*FactoryProfile.ConfigDefaults.Device.tzdef max_size:65
+*FactoryProfile.ConfigDefaults.Network.wifi_ssid max_size:33
+*FactoryProfile.ConfigDefaults.Network.wifi_psk max_size:65
+*FactoryProfile.ConfigDefaults.LoRa.tx_power int_size:8
+*FactoryProfile.ConfigDefaults.LoRa.channel_num int_size:16
+*FactoryProfile.ConfigDefaults.Security.admin_key max_size:32
+*FactoryProfile.ConfigDefaults.Security.admin_key max_count:3
+*FactoryProfile.ModuleConfigDefaults.Mqtt.address max_size:64
+*FactoryProfile.ModuleConfigDefaults.Mqtt.username max_size:64
+*FactoryProfile.ModuleConfigDefaults.Mqtt.password max_size:32
+*FactoryProfile.ModuleConfigDefaults.Mqtt.root max_size:32

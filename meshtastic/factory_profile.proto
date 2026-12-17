@@ -3,7 +3,8 @@ syntax = "proto3";
 package meshtastic;
 
 import "meshtastic/channel.proto";
-import "meshtastic/localonly.proto";
+import "meshtastic/config.proto";
+import "meshtastic/field_metadata.proto";
 import "meshtastic/mesh.proto";
 
 option csharp_namespace = "Meshtastic.Protobufs";
@@ -18,30 +19,27 @@ option swift_prefix = "";
  *
  * The firmware applies a profile on first boot and on every factory reset, on top of its own
  * defaults and any compiled-in userPrefs. It is a merge, not a replacement:
- * - A field present on the wire overrides the default; an absent field keeps it. To override a
- *   non-zero default with zero or false (for example module_config.mqtt.encryption_enabled = false)
- *   the writer must encode that field explicitly. Proto3 encoders omit zero values, so do not
- *   decode a profile and re-encode it with generated proto3 code: the explicit zeros are lost.
+ * - A setting the profile carries overrides the default; one it leaves out keeps it. Every setting
+ *   has explicit presence, so one set to 0, false or empty still overrides a non-zero default (for
+ *   example module_config.mqtt.encryption_enabled = false). Generated code in any language keeps
+ *   that, including when a profile is decoded, edited and encoded again.
  * - A repeated field with at least one entry, such as config.security.admin_key, replaces the default
  *   list. An empty list is the same as an absent one on the wire, so it keeps the default: a profile
  *   can't empty a list.
- * - The device keeps its own key pair and its config and module_config version fields.
- * - A setting the build can't run is changed as a client's set-config would be: MQTT is turned off
- *   without networking or with TLS the build lacks, and the packet signature policy becomes
- *   COMPATIBLE without XEdDSA.
+ * - MQTT the build can't run is turned off, as a client's set-config would be: without networking,
+ *   or with TLS the build lacks.
  *
  * event_mode is different: it is part of the image rather than a default, so it applies on every
  * boot and nothing on the device can turn it off. See EventMode.
  *
  * The firmware rejects the whole profile, and boots with its usual defaults, if it fails to decode
  * or if any value is out of range or unsafe for every device flashed from one image. That includes
- * a version of 0 or newer than the firmware understands; config.security.private_key or public_key;
- * a non-zero config.version or module_config.version; the ROUTER, ROUTER_LATE and LOST_AND_FOUND
+ * a version of 0 or newer than the firmware understands; the ROUTER, ROUTER_LATE and LOST_AND_FOUND
  * roles; an admin key that is not a usable 32-byte Curve25519 public key; managed mode without an
  * admin key, a LoRa region, transmit, or PKI in the build; a channel PSK that is not 1, 16 or 32
- * bytes, or the 1-byte index 0; LoRa frequency or duty-cycle overrides; a preset, custom modem or
- * frequency slot the region doesn't allow; a licensed-only region; a 2.4 GHz region on a build
- * without a 2.4 GHz radio; and an event_mode hop limit above 7 or an edition outside 16 to 127.
+ * bytes, or the 1-byte index 0; a preset or frequency slot the region doesn't allow; a
+ * licensed-only region; a 2.4 GHz region on a build without a 2.4 GHz radio; and an event_mode hop
+ * limit above 7 or an edition outside 16 to 127.
  */
 message FactoryProfile {
   /*
@@ -67,16 +65,15 @@ message FactoryProfile {
   string short_name = 4;
 
   /*
-   * Device configuration, merged field by field onto the firmware defaults.
-   * Includes the LoRa region, modem preset and frequency slot, and the admin keys and managed
-   * mode in config.security.
+   * Device settings, merged onto the firmware defaults. Includes the LoRa region, modem preset and
+   * frequency slot, and the admin keys and managed mode in config.security.
    */
-  LocalConfig config = 5;
+  ConfigDefaults config = 5;
 
   /*
-   * Module configuration, merged field by field onto the firmware defaults.
+   * Module settings, merged onto the firmware defaults.
    */
-  LocalModuleConfig module_config = 6;
+  ModuleConfigDefaults module_config = 6;
 
   /*
    * Channels, in index order: entry 0 is the primary channel, the rest are secondary.
@@ -112,6 +109,235 @@ message FactoryProfile {
    * when an image without event mode is flashed.
    */
   EventMode event_mode = 12;
+
+  /*
+   * The device settings a profile can set: a subset of LocalConfig with the same field names and
+   * numbers, so its bytes are those of a LocalConfig holding the same values. Every scalar has
+   * explicit presence. To let profiles set another LocalConfig field, add it here with its
+   * LocalConfig number and teach the firmware to apply it.
+   */
+  message ConfigDefaults {
+    /*
+     * Subset of Config.DeviceConfig.
+     */
+    Device device = 1;
+
+    /*
+     * Subset of Config.PositionConfig.
+     */
+    Position position = 2;
+
+    /*
+     * Subset of Config.NetworkConfig.
+     */
+    Network network = 4;
+
+    /*
+     * Subset of Config.LoRaConfig.
+     */
+    LoRa lora = 6;
+
+    /*
+     * Subset of Config.BluetoothConfig.
+     */
+    Bluetooth bluetooth = 7;
+
+    /*
+     * Subset of Config.SecurityConfig.
+     */
+    Security security = 9;
+
+    /*
+     * Device settings.
+     */
+    message Device {
+      /*
+       * Role. ROUTER, ROUTER_LATE and LOST_AND_FOUND are refused.
+       */
+      optional .meshtastic.Config.DeviceConfig.Role role = 1;
+
+      /*
+       * Rebroadcast mode.
+       */
+      optional .meshtastic.Config.DeviceConfig.RebroadcastMode rebroadcast_mode = 6;
+
+      /*
+       * NodeInfo broadcast interval in seconds: at least 3600, or 0 for the default.
+       */
+      optional uint32 node_info_broadcast_secs = 7;
+
+      /*
+       * POSIX time zone string.
+       */
+      optional string tzdef = 11;
+    }
+
+    /*
+     * Position settings.
+     */
+    message Position {
+      /*
+       * Position broadcast interval in seconds.
+       */
+      optional uint32 position_broadcast_secs = 1;
+
+      /*
+       * Smart position broadcasts.
+       */
+      optional bool position_broadcast_smart_enabled = 2;
+
+      /*
+       * GPS mode.
+       */
+      optional .meshtastic.Config.PositionConfig.GpsMode gps_mode = 13;
+    }
+
+    /*
+     * Network settings.
+     */
+    message Network {
+      /*
+       * Wi-Fi on.
+       */
+      optional bool wifi_enabled = 1;
+
+      /*
+       * Wi-Fi network name.
+       */
+      optional string wifi_ssid = 3;
+
+      /*
+       * Wi-Fi password.
+       */
+      optional string wifi_psk = 4 [(meshtastic.field_metadata) = {sensitive: true}];
+    }
+
+    /*
+     * LoRa settings.
+     */
+    message LoRa {
+      /*
+       * Modem preset. Setting it also turns on LoRaConfig.use_preset.
+       */
+      optional .meshtastic.Config.LoRaConfig.ModemPreset modem_preset = 2;
+
+      /*
+       * Region. Without modem_preset the default LONG_FAST must be one of the region's presets.
+       */
+      optional .meshtastic.Config.LoRaConfig.RegionCode region = 7;
+
+      /*
+       * Hop limit, 0 to 7.
+       */
+      optional uint32 hop_limit = 8;
+
+      /*
+       * Transmit on.
+       */
+      optional bool tx_enabled = 9;
+
+      /*
+       * Transmit power in dBm. 0 uses the board's default.
+       */
+      optional int32 tx_power = 10;
+
+      /*
+       * Frequency slot, 1-based. 0 uses the slot derived from the primary channel name.
+       */
+      optional uint32 channel_num = 11;
+
+      /*
+       * Ignore packets that came in over MQTT.
+       */
+      optional bool ignore_mqtt = 104;
+
+      /*
+       * Let other nodes send this node's packets to MQTT.
+       */
+      optional bool config_ok_to_mqtt = 105;
+    }
+
+    /*
+     * Bluetooth settings.
+     */
+    message Bluetooth {
+      /*
+       * Pairing mode.
+       */
+      optional .meshtastic.Config.BluetoothConfig.PairingMode mode = 2;
+
+      /*
+       * Pairing PIN for the FIXED_PIN mode, at most 999999.
+       */
+      optional uint32 fixed_pin = 3 [(meshtastic.field_metadata) = {sensitive: true}];
+    }
+
+    /*
+     * Security settings.
+     */
+    message Security {
+      /*
+       * Admin public keys, up to 3. A list with at least one key replaces the default list.
+       */
+      repeated bytes admin_key = 3;
+
+      /*
+       * Managed mode: only an admin key holder can change settings.
+       */
+      optional bool is_managed = 4;
+    }
+  }
+
+  /*
+   * The module settings a profile can set: a subset of LocalModuleConfig with the same field names
+   * and numbers.
+   */
+  message ModuleConfigDefaults {
+    /*
+     * Subset of ModuleConfig.MQTTConfig.
+     */
+    Mqtt mqtt = 1;
+
+    /*
+     * MQTT settings.
+     */
+    message Mqtt {
+      /*
+       * MQTT on.
+       */
+      optional bool enabled = 1;
+
+      /*
+       * Server address.
+       */
+      optional string address = 2;
+
+      /*
+       * User name.
+       */
+      optional string username = 3;
+
+      /*
+       * Password.
+       */
+      optional string password = 4 [(meshtastic.field_metadata) = {sensitive: true}];
+
+      /*
+       * Encrypt packets sent to MQTT.
+       */
+      optional bool encryption_enabled = 5;
+
+      /*
+       * Connect with TLS.
+       */
+      optional bool tls_enabled = 7;
+
+      /*
+       * Root topic.
+       */
+      optional string root = 8;
+    }
+  }
 
   /*
    * Event mode settings.
