@@ -1885,6 +1885,11 @@ message Config {
        * Wi-Fi Aware, a NAN data path to a nearby device
        */
       TRANSPORT_WIFI_AWARE = 13 [(meshtastic.enum_value_metadata) = {label: "Wi-Fi Aware"}];
+
+      /*
+       * AX.25 UI, independent of the modem or host connection.
+       */
+      TRANSPORT_AX25 = 14 [(meshtastic.enum_value_metadata) = {label: "AX.25"}];
     }
 
     /*
@@ -1902,6 +1907,45 @@ message Config {
   }
 
   /*
+   * Shared settings for AX.25 links across modem implementations. Only
+   * TransportConfig.enabled switches AX.25 on. Other bearers can run alongside
+   * it. Host connections (such as a KISS endpoint) are configured locally.
+   */
+  message AX25Config {
+    /*
+     * Compatible framing and modulation, independent of modem hardware.
+     */
+    enum Profile {
+      /*
+       * No profile selected. Leave AX.25 inactive for unknown or unsupported profiles.
+       */
+      PROFILE_UNSPECIFIED = 0;
+
+      /*
+       * AX.25 UI, control 0x03, PID 0xF0, no repeaters, Bell 202 AFSK at
+       * 1200 bit/s with NRZI, HDLC and FCS, without FX.25 parity.
+       */
+      AFSK_1200 = 1 [(meshtastic.enum_value_metadata) = {label: "AFSK 1200"}];
+    }
+
+    /*
+     * Expected link profile. This does not configure an external modem or authorize TX.
+     */
+    Profile profile = 1;
+
+    /*
+     * Source callsign, one to six uppercase ASCII letters or digits without
+     * the SSID suffix. An empty callsign leaves the station identity unset.
+     */
+    string callsign = 2;
+
+    /*
+     * Source station identifier, 0 through 15.
+     */
+    uint32 ssid = 3;
+  }
+
+  /*
    * Payload Variant
    */
   oneof payload_variant {
@@ -1916,5 +1960,6 @@ message Config {
     SessionkeyConfig sessionkey = 9;
     DeviceUIConfig device_ui = 10;
     TransportConfig transport = 11;
+    AX25Config ax25 = 12;
   }
 }
