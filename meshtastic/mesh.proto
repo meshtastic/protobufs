@@ -1879,9 +1879,34 @@ message MeshPacket {
     TRANSPORT_WIFI_AWARE = 13;
 
     /*
-     * Received in an AX.25 UI frame, regardless of the host connection to the modem.
+     * Received in an AX.25 UI frame, including frames recovered by an FX.25 decoder.
      */
     TRANSPORT_AX25 = 14;
+
+    /*
+     * Received through M17 packet mode.
+     */
+    TRANSPORT_M17_PACKET = 15;
+
+    /*
+     * Received through the DMR data service.
+     */
+    TRANSPORT_DMR_DATA = 16;
+
+    /*
+     * Received over a dedicated GFSK packet link.
+     */
+    TRANSPORT_GFSK = 17;
+
+    /*
+     * Received over a dedicated FLRC packet link.
+     */
+    TRANSPORT_FLRC = 18;
+
+    /*
+     * Received through an OFDM radio modem, independent of its host audio interface.
+     */
+    TRANSPORT_OFDM = 19;
   }
 
   /*
