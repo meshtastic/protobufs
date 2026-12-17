@@ -1907,6 +1907,16 @@ message MeshPacket {
      * Received through an OFDM radio modem, independent of its host audio interface.
      */
     TRANSPORT_OFDM = 19;
+
+    /*
+     * Received in a raw HDLC-style frame with no outer AX.25 addresses.
+     */
+    TRANSPORT_RAW_HDLC = 20;
+
+    /*
+     * Received directly in an IL2P Type 0 payload without an inner AX.25 frame.
+     */
+    TRANSPORT_IL2P_TYPE_0 = 21;
   }
 
   /*
