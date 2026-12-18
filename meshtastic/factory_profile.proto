@@ -40,7 +40,7 @@ option swift_prefix = "";
  * a version of 0 or newer than the firmware understands; the ROUTER, ROUTER_LATE and LOST_AND_FOUND
  * roles, and the deprecated ROUTER_CLIENT and REPEATER; an admin key that is not a usable 32-byte
  * Curve25519 public key; managed mode without an admin key, a LoRa region, transmit, or PKI in the
- * build, or with the KNOWN_ONLY rebroadcast mode; a primary channel named "admin" in any case; a
+ * build; the KNOWN_ONLY rebroadcast mode; a primary channel named "admin" in any case; a
  * channel PSK that is not 1, 16 or 32 bytes, or the 1-byte index 0; a preset or frequency slot the
  * region doesn't allow; a licensed-only region; a 2.4 GHz region on a build without a 2.4 GHz
  * radio; and an event_mode hop limit above 7 or an edition outside 16 to 127.
@@ -165,8 +165,8 @@ message FactoryProfile {
       optional .meshtastic.Config.DeviceConfig.Role role = 1;
 
       /*
-       * Rebroadcast mode. KNOWN_ONLY is refused with managed mode: it drops messages from nodes
-       * the device hasn't met, and a newly flashed device has met no admin.
+       * Rebroadcast mode. KNOWN_ONLY is refused: it drops messages from nodes the device hasn't
+       * met, including those from its own app, and a newly flashed device has met nobody.
        */
       optional .meshtastic.Config.DeviceConfig.RebroadcastMode rebroadcast_mode = 6;
 
