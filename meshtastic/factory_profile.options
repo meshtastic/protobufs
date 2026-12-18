@@ -1,0 +1,30 @@
+# options for nanopb
+# https://jpa.kapsi.fi/nanopb/docs/reference.html#proto-file-options
+
+*FactoryProfile.version int_size:8
+*FactoryProfile.name max_size:41
+*FactoryProfile.long_name max_size:25
+*FactoryProfile.short_name max_size:5
+*FactoryProfile.channels max_count:8
+*FactoryProfile.canned_messages max_size:201
+
+*OemSplash.text max_size:41
+*OemSplash.image_width int_size:8
+*OemSplash.image_height int_size:8
+# 128 x 64 pixels at 1 bit per pixel
+*OemSplash.image_xbm max_size:1024
+*FactoryProfile.ringtone max_size:231
+*EventMode.hop_limit int_size:8
+
+# Same sizes as the LocalConfig and LocalModuleConfig fields they mirror
+*FactoryProfile.ConfigDefaults.Device.tzdef max_size:65
+*FactoryProfile.ConfigDefaults.Network.wifi_ssid max_size:33
+*FactoryProfile.ConfigDefaults.Network.wifi_psk max_size:65
+*FactoryProfile.ConfigDefaults.LoRa.tx_power int_size:8
+*FactoryProfile.ConfigDefaults.LoRa.channel_num int_size:16
+*FactoryProfile.ConfigDefaults.Security.admin_key max_size:32
+*FactoryProfile.ConfigDefaults.Security.admin_key max_count:3
+*FactoryProfile.ModuleConfigDefaults.Mqtt.address max_size:64
+*FactoryProfile.ModuleConfigDefaults.Mqtt.username max_size:64
+*FactoryProfile.ModuleConfigDefaults.Mqtt.password max_size:32
+*FactoryProfile.ModuleConfigDefaults.Mqtt.root max_size:32
