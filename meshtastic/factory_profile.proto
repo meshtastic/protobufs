@@ -38,11 +38,12 @@ option swift_prefix = "";
  * The firmware rejects the whole profile, and boots with its usual defaults, if it fails to decode
  * or if any value is out of range or unsafe for every device flashed from one image. That includes
  * a version of 0 or newer than the firmware understands; the ROUTER, ROUTER_LATE and LOST_AND_FOUND
- * roles; an admin key that is not a usable 32-byte Curve25519 public key; managed mode without an
- * admin key, a LoRa region, transmit, or PKI in the build; a channel PSK that is not 1, 16 or 32
- * bytes, or the 1-byte index 0; a preset or frequency slot the region doesn't allow; a
- * licensed-only region; a 2.4 GHz region on a build without a 2.4 GHz radio; and an event_mode hop
- * limit above 7 or an edition outside 16 to 127.
+ * roles, and the deprecated ROUTER_CLIENT and REPEATER; an admin key that is not a usable 32-byte
+ * Curve25519 public key; managed mode without an admin key, a LoRa region, transmit, or PKI in the
+ * build, or with the KNOWN_ONLY rebroadcast mode; a primary channel named "admin" in any case; a
+ * channel PSK that is not 1, 16 or 32 bytes, or the 1-byte index 0; a preset or frequency slot the
+ * region doesn't allow; a licensed-only region; a 2.4 GHz region on a build without a 2.4 GHz
+ * radio; and an event_mode hop limit above 7 or an edition outside 16 to 127.
  */
 message FactoryProfile {
   /*
@@ -81,6 +82,8 @@ message FactoryProfile {
   /*
    * Channels, in index order: entry 0 is the primary channel, the rest are secondary.
    * When any entry is present the list replaces the default channels; when empty they are kept.
+   * Entry 0 can't be named "admin" in any case: remote admin arrives on the primary channel, and
+   * the firmware refuses admin on a channel with the legacy admin channel's name.
    */
   repeated ChannelSettings channels = 7;
 
@@ -156,12 +159,14 @@ message FactoryProfile {
      */
     message Device {
       /*
-       * Role. ROUTER, ROUTER_LATE and LOST_AND_FOUND are refused.
+       * Role. ROUTER, ROUTER_LATE, LOST_AND_FOUND and the deprecated ROUTER_CLIENT and REPEATER
+       * are refused.
        */
       optional .meshtastic.Config.DeviceConfig.Role role = 1;
 
       /*
-       * Rebroadcast mode.
+       * Rebroadcast mode. KNOWN_ONLY is refused with managed mode: it drops messages from nodes
+       * the device hasn't met, and a newly flashed device has met no admin.
        */
       optional .meshtastic.Config.DeviceConfig.RebroadcastMode rebroadcast_mode = 6;
 
