@@ -27,34 +27,49 @@ swift build -c release --package-path "$swift_pkg" --cache-path "$repo_root/$swi
 
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
-mkdir -p "$workdir/go" "$workdir/swift"
 
-# Two throwaway buf templates, each running one generator. `--path meshtastic`
-# (below) scopes generation to the schema and keeps buf from scanning the Swift
-# package's SwiftPM checkout under .build/, which contains unrelated test protos.
-cat > "$workdir/go.gen.yaml" <<EOF
+# Once with no protobufs version and once with one, so the stamped constant is
+# held to the same byte-identical promise as the registry.
+for version in "" "2.8.3+60.gc850826.dirty"; do
+  go_opt="target=swift"
+  swift_opt=""
+  if [ -n "$version" ]; then
+    go_opt="$go_opt,protobufs_version=$version"
+    swift_opt="protobufs_version=$version"
+  fi
+  rm -rf "$workdir/go" "$workdir/swift"
+  mkdir -p "$workdir/go" "$workdir/swift"
+
+  # Two throwaway buf templates, each running one generator. `--path meshtastic`
+  # (below) scopes generation to the schema and keeps buf from scanning the Swift
+  # package's SwiftPM checkout under .build/, which contains unrelated test protos.
+  cat > "$workdir/go.gen.yaml" <<EOF
 version: v2
 plugins:
   - local: ["go", "run", "-C", "tools/protoc-gen-fieldmeta", "."]
     out: $workdir/go
-    opt: target=swift
+    opt: $go_opt
 EOF
-cat > "$workdir/swift.gen.yaml" <<EOF
+  cat > "$workdir/swift.gen.yaml" <<EOF
 version: v2
 plugins:
   - local: ["$swift_bin"]
     out: $workdir/swift
 EOF
+  if [ -n "$swift_opt" ]; then
+    echo "    opt: $swift_opt" >> "$workdir/swift.gen.yaml"
+  fi
 
-echo "==> Generating with the Go plugin (target=swift)"
-buf generate --template "$workdir/go.gen.yaml" --path meshtastic
-echo "==> Generating with the pure-Swift plugin"
-buf generate --template "$workdir/swift.gen.yaml" --path meshtastic
+  echo "==> protobufs_version='$version': generating with the Go plugin (target=swift)"
+  buf generate --template "$workdir/go.gen.yaml" --path meshtastic
+  echo "==> protobufs_version='$version': generating with the pure-Swift plugin"
+  buf generate --template "$workdir/swift.gen.yaml" --path meshtastic
 
-echo "==> Diffing"
-if diff -u "$workdir/go/FieldMetadataRegistry.swift" "$workdir/swift/FieldMetadataRegistry.swift"; then
-  echo "✅ Go and Swift generators are byte-identical"
-else
-  echo "❌ Generators diverged - update whichever plugin changed so their output matches." >&2
-  exit 1
-fi
+  echo "==> Diffing"
+  if diff -u "$workdir/go/FieldMetadataRegistry.swift" "$workdir/swift/FieldMetadataRegistry.swift"; then
+    echo "✅ Go and Swift generators are byte-identical (protobufs_version='$version')"
+  else
+    echo "❌ Generators diverged - update whichever plugin changed so their output matches." >&2
+    exit 1
+  fi
+done

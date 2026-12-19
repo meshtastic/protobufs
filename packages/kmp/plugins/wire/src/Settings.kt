@@ -9,4 +9,10 @@ interface Settings {
 
     /** Generate the kotlinx.serialization serializers, against the models another module publishes. */
     val serializers: Boolean get() = false
+
+    /**
+     * Protobufs version stamped into `FieldMetadataRegistry.protobufsVersion`: "2.8.3" at a release tag,
+     * "2.8.3+60.gc850826" past it, empty if unknown. `scripts/set-version.sh` writes it.
+     */
+    val protobufsVersion: String get() = ""
 }
