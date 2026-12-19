@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package meshtastic;
+
+option csharp_namespace = "Meshtastic.Protobufs";
+option go_package = "github.com/meshtastic/go/generated";
+option java_outer_classname = "PacketMediaProtos";
+option java_package = "org.meshtastic.proto";
+option swift_prefix = "";
+
+/*
+ * Media small enough for one packet, sent as the Data.payload of
+ * PACKET_MEDIA_APP. Each format has its own field, and the field tells the
+ * receiver what the content is. Senders may set several fields, as long as the
+ * encoded message fits in Data.payload. A client shows the fields it knows and
+ * ignores the rest; if it knows none of the fields set, it shows the packet as
+ * unsupported media. Replies use Data.reply_id.
+ */
+message PacketMedia {
+  /*
+   * An im4 image: a compact vector drawing with optional raster layers.
+   * END (opcode 0) is optional when it would not fit in the byte holding the
+   * last bit of the last top-level command; encoders SHOULD then drop it and
+   * the all-zero byte it would occupy. A top-level command boundary with fewer
+   * than 4 bits left, all zero, is an implied END. No bytes may follow the
+   * document.
+   */
+  bytes im4 = 1;
+
+  /*
+   * An sq1 chiptune-style audio sequence. Placeholder: the sq1 encoding is
+   * not yet defined here, so clients should not send this field until it is.
+   */
+  bytes sq1 = 2;
+
+  /*
+   * Draws im4 over an earlier im4 document, its base: for example storm
+   * radar over a map sent once. The value is the first 4 bytes of the SHA-256
+   * digest of the base document in its shortest form (without the optional
+   * END byte), read as a big-endian unsigned integer; 0 means no base.
+   * Receivers draw the base first, then im4 scaled to cover it exactly. The two
+   * documents must have the same aspect ratio; if they do not, or the receiver
+   * does not have the base, it draws im4 alone. Receivers keep bases they have
+   * seen by this value. Meshtastic cannot ask for a missed packet, so senders
+   * repeat the base from time to time.
+   */
+  fixed32 im4_base = 3;
+
+  /*
+   * Pins im4 to the map, for clients that draw it over their own map tiles:
+   * for example storm radar and warning outlines over the area they cover.
+   * The image fills the area exactly. A client that cannot show it on a map
+   * draws im4 on its own, over im4_base when it has that; a client drawing on
+   * its map may skip im4_base, which senders use for a map of their own.
+   */
+  MapArea im4_area = 4;
+}
+
+/*
+ * A rectangle on the map in Web Mercator, the projection of map tiles, where
+ * an image's cells stay square. The top edge is at north_i and the left and
+ * right edges at west_i and east_i. The bottom edge is not sent: it lies
+ * where the image's aspect ratio puts it, so that the area's Web Mercator
+ * height is its width times the image's height over its width.
+ */
+message MapArea {
+  /*
+   * Latitude of the top edge, in 1e-7 degrees, as Position.latitude_i.
+   */
+  sfixed32 north_i = 1;
+
+  /*
+   * Longitude of the left edge, in 1e-7 degrees.
+   */
+  sfixed32 west_i = 2;
+
+  /*
+   * Longitude of the right edge, in 1e-7 degrees. When it is less than
+   * west_i, the area crosses the 180th meridian.
+   */
+  sfixed32 east_i = 3;
+}
