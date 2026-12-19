@@ -48,10 +48,10 @@ jobs:
           done
 
       - name: Release gates
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-release@b9a68b8ba8bab7ca404c342abb994522e65124fd # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-release@96f1b794452b7df2b8401facd15550e8be5ea6a8 # main
 
       - name: Kotlin Toolchain setup
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@b9a68b8ba8bab7ca404c342abb994522e65124fd # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@96f1b794452b7df2b8401facd15550e8be5ea6a8 # main
         with:
           working-directory: packages/kmp
 
