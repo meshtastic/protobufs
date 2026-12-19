@@ -25,6 +25,7 @@ import kotlin.io.path.writeText
 private val tools: AbiTools by lazy { AbiTools.getInstance(AbiTools::class.java.classLoader) }
 
 private const val TARGETS_PREFIX = "// Targets: ["
+private const val ALIAS_PREFIX = "// Alias: "
 
 /** The targets a committed klib dump covers, from its `// Targets: [a, b]` header; empty when there is no dump. */
 internal fun baselineTargets(klibDump: Path): Set<String> {
@@ -51,7 +52,7 @@ fun dumpAbi(
 ) {
     if (outDir.exists()) outDir.deleteRecursively()
     outDir.createDirectories()
-    val filters = AbiFilters(emptySet(), emptySet(), emptySet(), settings.excludedAnnotations.toSet())
+    val filters = AbiFilters(emptySet(), settings.excludedNames.toSet(), emptySet(), settings.excludedAnnotations.toSet())
 
     fun jar(task: String): Path? {
         val dir = buildTasksDir.resolve("_${moduleName}_$task").takeIf { it.isDirectory() } ?: return null
@@ -144,18 +145,21 @@ fun checkAbi(settings: Settings, moduleName: String, @Input builtDir: Path, modu
 }
 
 private fun targetsOf(comment: String): Set<String> =
-    comment.trim().removePrefix(TARGETS_PREFIX).substringBefore(']').split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        .toSet()
+    comment.substringAfter('[').substringBefore(']').split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 
 /**
  * A dump's declarations, each keyed with its enclosing declarations (found by indentation) and mapped to the targets
  * it exists on. A merged klib dump marks a declaration missing from some targets with a `// Targets: [...]` line just
  * above it; an unmarked one inherits its parent's targets, and at the top the dump header's. A JVM dump has none.
+ * Such a line may name a group the header defines (`// Alias: ios => [iosArm64, iosX64]`), which is expanded here, so
+ * a declaration is compared by the targets it is on, however the dump groups them.
  */
 internal fun declarations(dump: String): Map<String, Set<String>> {
     // The first `// Targets:` line is the header; any later one marks the declaration after it.
     var header: Set<String>? = null
     var pending: Set<String>? = null
+    val aliases = HashMap<String, Set<String>>()
+    fun expanded(targets: Set<String>) = targets.flatMapTo(LinkedHashSet()) { aliases[it] ?: setOf(it) }
     val path = ArrayDeque<Triple<Int, String, Set<String>>>()
     val result = LinkedHashMap<String, Set<String>>()
     for (line in dump.lineSequence()) {
@@ -163,7 +167,9 @@ internal fun declarations(dump: String): Map<String, Set<String>> {
         val trimmed = line.trim()
         if (trimmed.startsWith("//")) {
             if (trimmed.startsWith(TARGETS_PREFIX)) {
-                if (header == null) header = targetsOf(trimmed) else pending = targetsOf(trimmed)
+                if (header == null) header = targetsOf(trimmed) else pending = expanded(targetsOf(trimmed))
+            } else if (trimmed.startsWith(ALIAS_PREFIX)) {
+                aliases[trimmed.removePrefix(ALIAS_PREFIX).substringBefore("=>").trim()] = expanded(targetsOf(trimmed))
             }
             continue
         }
