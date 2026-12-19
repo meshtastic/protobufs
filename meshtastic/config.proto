@@ -778,6 +778,16 @@ message Config {
     bool ipv6_enabled = 11 [(meshtastic.field_metadata) = {since_firmware: "2.7.16"}];
 
     /*
+     * One more browser origin, as scheme://host[:port], allowed to use the web API from another site, such as a
+     * self-hosted web client. The node's own web pages and the https://<name>.meshtastic.org web clients are always allowed.
+     */
+    string web_allowed_origin = 12 [(meshtastic.field_metadata) = {
+      label: "Additional web origin"
+      description: "Another website allowed to control this node from a browser, besides the meshtastic.org web clients, e.g. http://192.168.1.10:8080"
+      since_firmware: "2.8.4"
+    }];
+
+    /*
      * Available flags auxiliary network protocols
      */
     enum ProtocolFlags {
