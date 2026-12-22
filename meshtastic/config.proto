@@ -1895,6 +1895,11 @@ message Config {
        * Wi-Fi Aware, a NAN data path to a nearby device
        */
       TRANSPORT_WIFI_AWARE = 13 [(meshtastic.enum_value_metadata) = {label: "Wi-Fi Aware"}];
+
+      /*
+       * AX.25 UI, independent of the modem or host connection.
+       */
+      TRANSPORT_AX25 = 14 [(meshtastic.enum_value_metadata) = {label: "AX.25"}];
     }
 
     /*
@@ -1908,6 +1913,57 @@ message Config {
       label: "Enabled Transports"
       description: "Which transports this node carries mesh packets over."
       since_firmware: "2.8.3"
+    }];
+  }
+
+  /*
+   * Shared settings for AX.25 links across modem implementations. Only
+   * TransportConfig.enabled switches AX.25 on. Other bearers can run alongside
+   * it. Host connections (such as a KISS endpoint) are configured locally.
+   */
+  message AX25Config {
+    /*
+     * Compatible framing and modulation, independent of modem hardware.
+     */
+    enum Profile {
+      /*
+       * No profile selected. Leave AX.25 inactive for unknown or unsupported profiles.
+       */
+      PROFILE_UNSPECIFIED = 0;
+
+      /*
+       * AX.25 UI, control 0x03, PID 0xF0, no repeaters, Bell 202 AFSK at
+       * 1200 bit/s with NRZI, HDLC and FCS, without FX.25 parity.
+       */
+      AFSK_1200 = 1 [(meshtastic.enum_value_metadata) = {label: "AFSK 1200"}];
+    }
+
+    /*
+     * Expected link profile. This does not configure an external modem or authorize TX.
+     */
+    Profile profile = 1 [(meshtastic.field_metadata) = {
+      label: "AX.25 Profile"
+      description: "Select the expected AX.25 link profile. Configure the external modem separately."
+      since_firmware: "2.8.4"
+    }];
+
+    /*
+     * Source callsign, one to six uppercase ASCII letters or digits without
+     * the SSID suffix. An empty callsign leaves the station identity unset.
+     */
+    string callsign = 2 [(meshtastic.field_metadata) = {
+      label: "Source Callsign"
+      description: "Enter one to six uppercase letters or digits without the station identifier suffix."
+      since_firmware: "2.8.4"
+    }];
+
+    /*
+     * Source station identifier, 0 through 15.
+     */
+    uint32 ssid = 3 [(meshtastic.field_metadata) = {
+      label: "Station Identifier"
+      description: "Choose a number from 0 to 15 to distinguish stations using the same callsign."
+      since_firmware: "2.8.4"
     }];
   }
 
@@ -1926,5 +1982,6 @@ message Config {
     SessionkeyConfig sessionkey = 9;
     DeviceUIConfig device_ui = 10;
     TransportConfig transport = 11;
+    AX25Config ax25 = 12;
   }
 }
