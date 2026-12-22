@@ -74,6 +74,17 @@ jobs:
         with:
           go-version-file: tools/protoc-gen-fieldmeta/go.mod
 
+      # Stamps FieldMeta.PROTOBUFS_VERSION. Computed before buf.gen.yaml changes, or the checkout reads as dirty.
+      - name: Stamp the protobufs version
+        run: |
+          set -euo pipefail
+          PV=$(scripts/protobufs-version.sh)
+          echo "protobufs version: ${PV:-(empty)}"
+          if [ -n "$PV" ]; then
+            sed -i "s/^\(    opt: target=typescript\)$/\1,protobufs_version=$PV/" buf.gen.yaml
+            grep -q "opt: target=typescript,protobufs_version=$PV$" buf.gen.yaml || { echo "::error::buf.gen.yaml has no fieldmeta 'opt: target=typescript' line to stamp" >&2; exit 1; }
+          fi
+
       - name: Generate protobuf code
         run: buf generate
 
