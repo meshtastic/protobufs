@@ -576,8 +576,16 @@ message AdminMessage {
      * Play the ringtone currently configured for ExternalNotification
      * once, so a client can preview a newly set ringtone or let the user
      * locate the node. Ignored on builds without RTTTL support.
+     * Deprecated in favor of play_ringtone_seconds
      */
-    bool play_ringtone_request = 105;
+    bool play_ringtone_request = 105 [deprecated = true];
+
+    /*
+     * Play the ringtone currently configured for ExternalNotification for
+     * this many seconds, repeating it as needed. 0 stops playback.
+     * Ignored on builds without RTTTL support.
+     */
+    uint32 play_ringtone_seconds = 108;
   }
 }
 
