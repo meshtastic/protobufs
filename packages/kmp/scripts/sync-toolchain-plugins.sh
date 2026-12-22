@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Vendors plugins from meshtastic/toolchain-plugins into a Kotlin Toolchain project, or checks the vendored copies.
+# Vendors plugins from meshtastic/kmp-toolchain into a Kotlin Toolchain project, or checks the vendored copies.
 # Run it from the directory that holds project.yaml.
 #
 #   scripts/sync-toolchain-plugins.sh <tag|commit> <plugin>...
@@ -14,7 +14,7 @@
 #       --check, and also fails unless the lock itself matches the recorded commit upstream. Needs the network.
 set -euo pipefail
 
-repo=meshtastic/toolchain-plugins
+repo=meshtastic/kmp-toolchain
 lock=plugins/toolchain-plugins.lock
 self=scripts/sync-toolchain-plugins.sh
 work=

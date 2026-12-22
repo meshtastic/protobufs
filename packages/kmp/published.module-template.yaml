@@ -49,6 +49,9 @@ repositories:
       file: ./build/central-snapshots.properties
       usernameKey: user
       passwordKey: password
+  # Maven Central directly, after the CI mirror (kotlin-toolchain-setup), for artifacts newer than its daily sync.
+  - id: central-direct
+    url: https://repo.maven.apache.org/maven2
 
 # The public API in ../api. The check fails only when a declaration is removed or changed, on any target, so a proto
 # change that adds a field needs no new dump and no Mac.
