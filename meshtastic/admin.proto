@@ -88,6 +88,11 @@ message AdminMessage {
      * Transport config
      */
     TRANSPORT_CONFIG = 10;
+
+    /*
+     * AX.25 link settings
+     */
+    AX25_CONFIG = 11;
   }
 
   /*

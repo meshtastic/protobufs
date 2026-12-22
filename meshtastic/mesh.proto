@@ -1882,6 +1882,11 @@ message MeshPacket {
      * Arrived over meshtastic-node-kmp's Wi-Fi Aware bearer, a NAN data path to a nearby device
      */
     TRANSPORT_WIFI_AWARE = 13;
+
+    /*
+     * Received in an AX.25 UI frame, regardless of the host connection to the modem.
+     */
+    TRANSPORT_AX25 = 14;
   }
 
   /*
