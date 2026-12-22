@@ -1879,79 +1879,9 @@ message MeshPacket {
     TRANSPORT_WIFI_AWARE = 13;
 
     /*
-     * Received in an AX.25 UI frame, including frames recovered by an FX.25 decoder.
+     * Received in an AX.25 UI frame, regardless of the host connection to the modem.
      */
     TRANSPORT_AX25 = 14;
-
-    /*
-     * Received through M17 packet mode.
-     */
-    TRANSPORT_M17_PACKET = 15;
-
-    /*
-     * Received through the DMR data service.
-     */
-    TRANSPORT_DMR_DATA = 16;
-
-    /*
-     * Received over a dedicated GFSK packet link.
-     */
-    TRANSPORT_GFSK = 17;
-
-    /*
-     * Received over a dedicated FLRC packet link.
-     */
-    TRANSPORT_FLRC = 18;
-
-    /*
-     * Received through an OFDM radio modem, independent of its host audio interface.
-     */
-    TRANSPORT_OFDM = 19;
-
-    /*
-     * Received in a raw HDLC-style frame with no outer AX.25 addresses.
-     */
-    TRANSPORT_RAW_HDLC = 20;
-
-    /*
-     * Received directly in an IL2P Type 0 payload without an inner AX.25 frame.
-     */
-    TRANSPORT_IL2P_TYPE_0 = 21;
-
-    /*
-     * Received over an ARDOP data link.
-     */
-    TRANSPORT_ARDOP = 22;
-
-    /*
-     * Received through a FreeDV data mode.
-     */
-    TRANSPORT_FREEDV_DATA = 23;
-
-    /*
-     * Received over the raw PSK, FSK or AFSK link.
-     */
-    TRANSPORT_RAW_RADIO = 24;
-
-    /*
-     * Received directly over IEEE 802.15.4.
-     */
-    TRANSPORT_IEEE_802154 = 25;
-
-    /*
-     * Received in an ESP-NOW frame.
-     */
-    TRANSPORT_ESP_NOW = 26;
-
-    /*
-     * Received through a Mercury HF data link.
-     */
-    TRANSPORT_MERCURY = 27;
-
-    /*
-     * Received through the FreeDATA service, regardless of its underlying modem.
-     */
-    TRANSPORT_FREEDATA = 28;
   }
 
   /*
