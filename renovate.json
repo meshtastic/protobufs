@@ -14,9 +14,21 @@
       "automerge": true
     },
     {
+      "description": "The custom regex manager below tracks the buf CLI version as bufbuild/buf. The built-in github-actions manager also reads the same `with: version:` line as buf, which opened a duplicate PR for every release.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["uses-with"],
+      "matchDepNames": ["buf"],
+      "enabled": false
+    },
+    {
       "description": "Workflow changes keep a human review. Must stay after the baseline: the last matching rule wins.",
       "matchFileNames": [".github/**"],
       "automerge": false
+    },
+    {
+      "description": "Kotlin moves as one: the settings.kotlin.version literals in packages/kmp, read by the regex manager below, and abi-tools in the catalog, which must match the compiler.",
+      "matchPackageNames": ["org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlin:abi-tools", "org.jetbrains.kotlin:abi-tools-api"],
+      "groupName": "kotlin"
     }
   ],
   "customManagers": [
@@ -29,6 +41,14 @@
         "version:\\s*(?<currentValue>\\S+)\\s+#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)"
       ],
       "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Kotlin in the Toolchain build's module files and template, which no other manager reads.",
+      "managerFilePatterns": ["/^packages/kmp/.+\\.ya?ml$/"],
+      "matchStrings": ["kotlin:\\s*\\n(?:\\s+#.*\\n)*\\s+version:\\s*(?<currentValue>\\d\\S*)"],
+      "depNameTemplate": "org.jetbrains.kotlin:kotlin-stdlib",
+      "datasourceTemplate": "maven"
     }
   ]
 }

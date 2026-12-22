@@ -1122,12 +1122,22 @@ enum TelemetrySensorType {
    * TI INA228 20-bit current, voltage and power monitor
    */
   INA228 = 58;
-  
+
   /*
+   * Analog Devices MAX31865 RTD-to-digital converter (PT100/PT1000)
+   */
+  MAX31865 = 59;
+
+  /*
+   * Sensirion SGP40 VOC sensor, reporting a VOC Index via the Sensirion gas index algorithm
+   */
+  SGP40 = 61;
+  
+   /*
    * GeigerNode: native I2C GM-tube radiation sensor.
    * Reports count rate and estimated SI dose rate.
    */
-  GEIGERNODE = 59;
+  GEIGERNODE = 62;
 }
 
 /*

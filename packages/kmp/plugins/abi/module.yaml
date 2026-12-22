@@ -1,0 +1,13 @@
+product: jvm/amper-plugin
+
+pluginInfo:
+  id: abi
+  settingsClass: org.meshtastic.toolchain.abi.Settings
+
+dependencies:
+  - $libs.abi.tools.api
+  - $libs.abi.tools
+
+settings:
+  kotlin:
+    optIns: [kotlin.io.path.ExperimentalPathApi]

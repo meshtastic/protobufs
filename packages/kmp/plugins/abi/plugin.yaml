@@ -1,0 +1,33 @@
+# API dumps in KGP's layout, read from what `./kotlin build` left in build/tasks: <apiDir>/<module>.api for a JVM
+# jar (jvm/ and android/ when the module has both), and <module>.klib.api merged over every klib target. Apple klibs
+# exist only after a macOS build.
+tasks:
+  dump:
+    action: !org.meshtastic.toolchain.abi.dumpAbi
+      settings: ${pluginSettings}
+      buildTasksDir: ${project.rootDir}/build/tasks
+      moduleName: ${module.name}
+      moduleDir: ${module.rootDir}
+      outDir: ${taskOutputDir}
+
+  check:
+    action: !org.meshtastic.toolchain.abi.checkAbi
+      settings: ${pluginSettings}
+      moduleName: ${module.name}
+      builtDir: ${dump.action.outDir}
+      moduleDir: ${module.rootDir}
+
+  update:
+    action: !org.meshtastic.toolchain.abi.updateAbi
+      settings: ${pluginSettings}
+      moduleName: ${module.name}
+      builtDir: ${dump.action.outDir}
+      moduleDir: ${module.rootDir}
+
+checks:
+  - name: abi
+    performedBy: check
+
+commands:
+  - name: updateAbi
+    performedBy: update

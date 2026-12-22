@@ -7,6 +7,7 @@
 *NetworkConfig.wifi_psk max_size:65
 *NetworkConfig.ntp_server max_size:33
 *NetworkConfig.rsyslog_server max_size:33
+*NetworkConfig.web_allowed_origin max_size:65
 
 # Max of three ignored nodes for our testing
 *LoRaConfig.ignore_incoming max_count:3
@@ -17,6 +18,8 @@
 *LoRaConfig.channel_num int_size:16
 
 *PowerConfig.device_battery_ina_address int_size:8
+*PowerConfig.ocv max_count:11
+*PowerConfig.ocv int_size:16
 
 *SecurityConfig.public_key max_size:32
 *SecurityConfig.private_key max_size:32
