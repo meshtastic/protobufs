@@ -25,3 +25,9 @@
 *SecurityConfig.private_key max_size:32
 *SecurityConfig.admin_key max_size:32
 *SecurityConfig.admin_key max_count:3
+
+# Match the capacity of DeviceMetadata.supported_transports.
+*TransportConfig.enabled max_count:16
+
+# Six callsign characters plus the terminator. The SSID is stored separately.
+*AX25Config.callsign max_size:7
