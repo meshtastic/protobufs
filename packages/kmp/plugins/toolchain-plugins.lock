@@ -1,6 +1,6 @@
 # Vendored from meshtastic/kmp-toolchain by scripts/sync-toolchain-plugins.sh; check with `scripts/sync-toolchain-plugins.sh --check`.
-ref v0.3.0
-commit 071f7c468d0a397fe98aaab7152a9351f3c656eb
+ref v0.3.5
+commit a02ae766edf7340283cd8371aed6972c53599041
 plugin abi
 2791f47db3de608376b57b45a7a2602833e083f360a3e374f70d9675f3b5b4d0  plugins/abi/.gitattributes
 08b197a9237b816d1ff04f325920308ec640272d32c688780aad2f2c22035031  plugins/abi/module.yaml
