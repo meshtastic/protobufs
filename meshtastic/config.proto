@@ -647,6 +647,21 @@ message Config {
     }];
 
     /*
+     * Open circuit voltage curve for battery percentage estimation, in millivolts per cell.
+     * Firmware divides the measured pack voltage by the board's cell count before comparing.
+     * Provide exactly 11 entries, for 100%, 90%, ... 0% in that order (full to empty).
+     * If unset or shorter than 11, the device's built-in curve is used. More than 11 entries
+     * can't be decoded (max_count is 11), so the whole message is rejected.
+     */
+    repeated uint32 ocv = 10 [(meshtastic.field_metadata) = {
+      label: "Battery Voltage Curve"
+      description: "Per-cell battery voltages at 100%, 90%, and so on down to 0%, used to estimate the charge level. Leave empty for the board's built-in curve."
+      unit: "mV"
+      keywords: "ocv|open circuit voltage|battery|calibration|cell"
+      admin_only: true
+    }];
+
+    /*
      * If non-zero, we want powermon log outputs.  With the particular (bitfield) sources enabled.
      * Note: we picked an ID of 32 so that lower more efficient IDs can be used for more frequently used options.
      */
@@ -761,6 +776,16 @@ message Config {
      * Enable/Disable ipv6 support
      */
     bool ipv6_enabled = 11 [(meshtastic.field_metadata) = {since_firmware: "2.7.16"}];
+
+    /*
+     * One more browser origin, as scheme://host[:port], allowed to use the web API from another site, such as a
+     * self-hosted web client. The node's own web pages and the https://<name>.meshtastic.org web clients are always allowed.
+     */
+    string web_allowed_origin = 12 [(meshtastic.field_metadata) = {
+      label: "Additional web origin"
+      description: "Another website allowed to control this node from a browser, besides the meshtastic.org web clients, e.g. http://192.168.1.10:8080"
+      since_firmware: "2.8.4"
+    }];
 
     /*
      * Available flags auxiliary network protocols

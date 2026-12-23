@@ -1,0 +1,441 @@
+syntax = "proto3";
+
+package meshtastic;
+
+import "meshtastic/channel.proto";
+import "meshtastic/config.proto";
+import "meshtastic/field_metadata.proto";
+import "meshtastic/mesh.proto";
+
+option csharp_namespace = "Meshtastic.Protobufs";
+option go_package = "github.com/meshtastic/go/generated";
+option java_outer_classname = "FactoryProfileProtos";
+option java_package = "org.meshtastic.proto";
+option swift_prefix = "";
+
+/*
+ * Factory defaults that a flasher writes into the reserved profile slot of a stock firmware image,
+ * so a mesh or event can ship its own defaults without building firmware.
+ *
+ * The firmware applies a profile on first boot and on every factory reset, on top of its own
+ * defaults and any compiled-in userPrefs. It is a merge, not a replacement:
+ * - A setting in config or module_config that the profile carries overrides the default; one it
+ *   leaves out keeps it. Those settings have explicit presence, so one set to 0, false or empty
+ *   still overrides a non-zero default (for example module_config.mqtt.encryption_enabled = false).
+ *   Generated code in any language keeps that, including when a profile is decoded, edited and
+ *   encoded again.
+ * - The top-level strings (long_name, short_name, canned_messages, ringtone) have no presence: an
+ *   empty one keeps the firmware default.
+ * - A repeated field with at least one entry, such as config.security.admin_key, replaces the default
+ *   list. An empty list is the same as an absent one on the wire, so it keeps the default: a profile
+ *   can't empty a list.
+ * - MQTT the build can't run is turned off, as a client's set-config would be: without networking,
+ *   or with TLS the build lacks.
+ *
+ * event_mode is different: it is part of the image rather than a default, so it applies on every
+ * boot and nothing on the device can turn it off. See EventMode.
+ *
+ * The firmware rejects the whole profile, and boots with its usual defaults, if it fails to decode
+ * or if any value is out of range or unsafe for every device flashed from one image. That includes
+ * a version of 0 or newer than the firmware understands; the ROUTER, ROUTER_LATE and LOST_AND_FOUND
+ * roles, and the deprecated ROUTER_CLIENT and REPEATER; an admin key that is not a usable 32-byte
+ * Curve25519 public key; managed mode without an admin key, a LoRa region, transmit, or PKI in the
+ * build; the KNOWN_ONLY rebroadcast mode; a primary channel named "admin" in any case; a
+ * channel PSK that is not 1, 16 or 32 bytes, or the 1-byte index 0; a preset or frequency slot the
+ * region doesn't allow; a licensed-only region; a 2.4 GHz region on a build without a 2.4 GHz
+ * radio; and an event_mode hop limit above 7 or an edition outside 16 to 127.
+ */
+message FactoryProfile {
+  /*
+   * Format version of this message. Writers set 1. The firmware rejects a profile whose version is 0
+   * or higher than the one it understands, so an incompatible change must bump this.
+   */
+  uint32 version = 1;
+
+  /*
+   * Name of the profile, such as the event or mesh it was made for. Shown to the user, never
+   * transmitted.
+   */
+  string name = 2;
+
+  /*
+   * Owner long name. Empty keeps the firmware's generated name.
+   */
+  string long_name = 3;
+
+  /*
+   * Owner short name. Empty keeps the firmware's generated name.
+   */
+  string short_name = 4;
+
+  /*
+   * Device settings, merged onto the firmware defaults. Includes the LoRa region, modem preset and
+   * frequency slot, and the admin keys and managed mode in config.security.
+   */
+  ConfigDefaults config = 5;
+
+  /*
+   * Module settings, merged onto the firmware defaults.
+   */
+  ModuleConfigDefaults module_config = 6;
+
+  /*
+   * Channels, in index order: entry 0 is the primary channel, the rest are secondary.
+   * When any entry is present the list replaces the default channels; when empty they are kept.
+   * Entry 0 can't be named "admin" in any case: remote admin arrives on the primary channel, and
+   * the firmware refuses admin on a channel with the legacy admin channel's name.
+   */
+  repeated ChannelSettings channels = 7;
+
+  /*
+   * Canned messages, separated by '|'. Empty keeps the firmware default.
+   */
+  string canned_messages = 8;
+
+  /*
+   * Boot screen logo and text. Absent keeps the stock boot screen.
+   */
+  OemSplash splash = 9;
+
+  /*
+   * Fixed position. When present the node starts with position.fixed_position on, at this location.
+   */
+  FixedPosition fixed_position = 10;
+
+  /*
+   * Notification ringtone in RTTTL format. Empty keeps the firmware default.
+   */
+  string ringtone = 11;
+
+  /*
+   * Runs the firmware in event mode, as a build with USERPREFS_EVENT_MODE does. Absent means normal
+   * mode. Event mode is decided at boot from the image, is not a config setting, and can't be turned
+   * off by a client, an admin message or a factory reset; only flashing another image removes it.
+   * The device keeps the event's config and channels apart from its own, and its own come back
+   * when an image without event mode is flashed.
+   */
+  EventMode event_mode = 12;
+
+  /*
+   * The device settings a profile can set: a subset of LocalConfig with the same field names,
+   * numbers and types, so LocalConfig bytes decode as a ConfigDefaults. Every scalar has explicit
+   * presence, which LocalConfig lacks: decoding a profile's config as a LocalConfig and encoding it
+   * again drops an explicit 0 or false. To let profiles set another LocalConfig field, add it here
+   * with its LocalConfig number and teach the firmware to apply it.
+   */
+  message ConfigDefaults {
+    /*
+     * Subset of Config.DeviceConfig.
+     */
+    Device device = 1;
+
+    /*
+     * Subset of Config.PositionConfig.
+     */
+    Position position = 2;
+
+    /*
+     * Subset of Config.NetworkConfig.
+     */
+    Network network = 4;
+
+    /*
+     * Subset of Config.LoRaConfig.
+     */
+    LoRa lora = 6;
+
+    /*
+     * Subset of Config.BluetoothConfig.
+     */
+    Bluetooth bluetooth = 7;
+
+    /*
+     * Subset of Config.SecurityConfig.
+     */
+    Security security = 9;
+
+    /*
+     * Device settings.
+     */
+    message Device {
+      /*
+       * Role. ROUTER, ROUTER_LATE, LOST_AND_FOUND and the deprecated ROUTER_CLIENT and REPEATER
+       * are refused.
+       */
+      optional .meshtastic.Config.DeviceConfig.Role role = 1;
+
+      /*
+       * Rebroadcast mode. KNOWN_ONLY is refused: it drops messages from nodes the device hasn't
+       * met, including those from its own app, and a newly flashed device has met nobody.
+       */
+      optional .meshtastic.Config.DeviceConfig.RebroadcastMode rebroadcast_mode = 6;
+
+      /*
+       * NodeInfo broadcast interval in seconds: at least 3600, or 0 for the default.
+       */
+      optional uint32 node_info_broadcast_secs = 7;
+
+      /*
+       * POSIX time zone string.
+       */
+      optional string tzdef = 11;
+    }
+
+    /*
+     * Position settings.
+     */
+    message Position {
+      /*
+       * Position broadcast interval in seconds.
+       */
+      optional uint32 position_broadcast_secs = 1;
+
+      /*
+       * Smart position broadcasts.
+       */
+      optional bool position_broadcast_smart_enabled = 2;
+
+      /*
+       * GPS mode.
+       */
+      optional .meshtastic.Config.PositionConfig.GpsMode gps_mode = 13;
+    }
+
+    /*
+     * Network settings.
+     */
+    message Network {
+      /*
+       * Wi-Fi on.
+       */
+      optional bool wifi_enabled = 1;
+
+      /*
+       * Wi-Fi network name.
+       */
+      optional string wifi_ssid = 3;
+
+      /*
+       * Wi-Fi password.
+       */
+      optional string wifi_psk = 4 [(meshtastic.field_metadata) = {sensitive: true}];
+    }
+
+    /*
+     * LoRa settings.
+     */
+    message LoRa {
+      /*
+       * Modem preset. Setting it also turns on LoRaConfig.use_preset.
+       */
+      optional .meshtastic.Config.LoRaConfig.ModemPreset modem_preset = 2;
+
+      /*
+       * Region. Without modem_preset the default LONG_FAST must be one of the region's presets.
+       */
+      optional .meshtastic.Config.LoRaConfig.RegionCode region = 7;
+
+      /*
+       * Hop limit, 0 to 7.
+       */
+      optional uint32 hop_limit = 8;
+
+      /*
+       * Transmit on.
+       */
+      optional bool tx_enabled = 9;
+
+      /*
+       * Transmit power in dBm. 0 uses the board's default.
+       */
+      optional int32 tx_power = 10;
+
+      /*
+       * Frequency slot, 1-based. 0 uses the slot derived from the primary channel name.
+       */
+      optional uint32 channel_num = 11;
+
+      /*
+       * Ignore packets that came in over MQTT.
+       */
+      optional bool ignore_mqtt = 104;
+
+      /*
+       * Let other nodes send this node's packets to MQTT.
+       */
+      optional bool config_ok_to_mqtt = 105;
+    }
+
+    /*
+     * Bluetooth settings.
+     */
+    message Bluetooth {
+      /*
+       * Pairing mode.
+       */
+      optional .meshtastic.Config.BluetoothConfig.PairingMode mode = 2;
+
+      /*
+       * Pairing PIN for the FIXED_PIN mode, at most 999999.
+       */
+      optional uint32 fixed_pin = 3 [(meshtastic.field_metadata) = {sensitive: true}];
+    }
+
+    /*
+     * Security settings.
+     */
+    message Security {
+      /*
+       * Admin public keys, up to 3. A list with at least one key replaces the default list.
+       */
+      repeated bytes admin_key = 3;
+
+      /*
+       * Managed mode: only an admin key holder can change settings.
+       */
+      optional bool is_managed = 4;
+    }
+  }
+
+  /*
+   * The module settings a profile can set: a subset of LocalModuleConfig with the same field names,
+   * numbers and types, and explicit presence on every scalar, as in ConfigDefaults.
+   */
+  message ModuleConfigDefaults {
+    /*
+     * Subset of ModuleConfig.MQTTConfig.
+     */
+    Mqtt mqtt = 1;
+
+    /*
+     * MQTT settings.
+     */
+    message Mqtt {
+      /*
+       * MQTT on.
+       */
+      optional bool enabled = 1;
+
+      /*
+       * Server address.
+       */
+      optional string address = 2;
+
+      /*
+       * User name.
+       */
+      optional string username = 3;
+
+      /*
+       * Password.
+       */
+      optional string password = 4 [(meshtastic.field_metadata) = {sensitive: true}];
+
+      /*
+       * Encrypt packets sent to MQTT.
+       */
+      optional bool encryption_enabled = 5;
+
+      /*
+       * Connect with TLS.
+       */
+      optional bool tls_enabled = 7;
+
+      /*
+       * Root topic.
+       */
+      optional string root = 8;
+    }
+  }
+
+  /*
+   * Event mode settings.
+   */
+  message EventMode {
+    /*
+     * Hop limit for packets this node sends, 0 to 7; relayed packets are held one below it.
+     * Absent uses the firmware's event default of 3.
+     */
+    optional uint32 hop_limit = 1;
+
+    /*
+     * Edition the node reports in MyNodeInfo.firmware_edition, so clients show the event. Must be
+     * 16 to 127, the event editions and DIY_EDITION. The firmware accepts any value in that range,
+     * including editions added after it was built.
+     */
+    FirmwareEdition edition = 2;
+  }
+
+  /*
+   * A fixed location.
+   */
+  message FixedPosition {
+    /*
+     * Latitude in degrees * 1e7, -900000000 to 900000000.
+     */
+    sfixed32 latitude_i = 1;
+
+    /*
+     * Longitude in degrees * 1e7, -1800000000 to 1800000000.
+     */
+    sfixed32 longitude_i = 2;
+
+    /*
+     * Altitude in meters above mean sea level. Absent leaves the altitude unset, as it does in
+     * Position.
+     */
+    optional int32 altitude = 3;
+  }
+
+  /*
+   * Custom boot screen. A splash with text only leaves image_width, image_height and image_xbm
+   * unset.
+   */
+  message OemSplash {
+    /*
+     * Font size of the text under the logo.
+     */
+    enum FontSize {
+      /*
+       * Small font.
+       */
+      SMALL = 0;
+
+      /*
+       * Medium font.
+       */
+      MEDIUM = 1;
+
+      /*
+       * Large font.
+       */
+      LARGE = 2;
+    }
+
+    /*
+     * Text shown under the logo.
+     */
+    string text = 1;
+
+    /*
+     * Font size of text.
+     */
+    FontSize font_size = 2;
+
+    /*
+     * Logo width in pixels, 1 to 128, or 0 for a splash with text only.
+     */
+    uint32 image_width = 3;
+
+    /*
+     * Logo height in pixels, 1 to 64, or 0 for a splash with text only.
+     */
+    uint32 image_height = 4;
+
+    /*
+     * Logo in XBM format: rows top to bottom, each row padded to whole bytes, least significant
+     * bit first. Must be exactly ceil(image_width / 8) * image_height bytes.
+     */
+    bytes image_xbm = 5;
+  }
+}
