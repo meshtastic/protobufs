@@ -810,11 +810,17 @@ message Config {
    */
   message WifiEnterpriseConfig {
     enum Method {
+      /* Disable enterprise authentication. */
       DISABLED = 0 [(meshtastic.enum_value_metadata) = {label: "Personal or open"}];
+      /* PEAP with MSCHAPv2 inner authentication. */
       PEAP_MSCHAPV2 = 1 [(meshtastic.enum_value_metadata) = {label: "PEAP / MSCHAPv2"}];
+      /* EAP-TTLS with MSCHAPv2 inner authentication. */
       TTLS_MSCHAPV2 = 2 [(meshtastic.enum_value_metadata) = {label: "EAP-TTLS / MSCHAPv2"}];
+      /* EAP-TTLS with PAP inner authentication. */
       TTLS_PAP = 3 [(meshtastic.enum_value_metadata) = {label: "EAP-TTLS / PAP"}];
+      /* EAP-TTLS with CHAP inner authentication. */
       TTLS_CHAP = 4 [(meshtastic.enum_value_metadata) = {label: "EAP-TTLS / CHAP"}];
+      /* EAP-TTLS with MSCHAP inner authentication. */
       TTLS_MSCHAP = 5 [(meshtastic.enum_value_metadata) = {label: "EAP-TTLS / MSCHAP"}];
     }
 
