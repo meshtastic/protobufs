@@ -886,16 +886,12 @@ message SCD4X_config {
   /*
    * Recalibration target CO2 concentration in ppm (FRC or ASC)
    */
-  optional uint32 set_target_co2_conc = 2 [(meshtastic.field_metadata) = {
-    unit: "ppm"
-  }];
+  optional uint32 set_target_co2_conc = 2 [(meshtastic.field_metadata) = {unit: "ppm"}];
 
   /*
    * Reference temperature in degC
    */
-  optional float set_temperature = 3 [(meshtastic.field_metadata) = {
-    unit: "°C"
-  }];
+  optional float set_temperature = 3 [(meshtastic.field_metadata) = {unit: "°C"}];
 
   /*
    * Altitude of sensor in meters above sea level. 0 - 3000m (overrides ambient pressure)
@@ -930,9 +926,7 @@ message SEN5X_config {
   /*
    * Reference temperature in degC
    */
-  optional float set_temperature = 1 [(meshtastic.field_metadata) = {
-    unit: "°C"
-  }];
+  optional float set_temperature = 1 [(meshtastic.field_metadata) = {unit: "°C"}];
 
   /*
    * One-shot mode (true for low power - one-shot mode, false for normal - continuous mode)
@@ -949,9 +943,7 @@ message SEN6X_config {
   /*
    * Reference temperature in degC
    */
-  optional float set_temperature = 1 [(meshtastic.field_metadata) = {
-    unit: "°C"
-  }];
+  optional float set_temperature = 1 [(meshtastic.field_metadata) = {unit: "°C"}];
 
   /*
    * One-shot mode (true for low power - one-shot mode, false for normal - continuous mode)
@@ -971,9 +963,7 @@ message SEN6X_config {
   /*
    * Recalibration target CO2 concentration in ppm (FRC only), CO2-capable variants only
    */
-  optional uint32 set_target_co2_conc = 5 [(meshtastic.field_metadata) = {
-    unit: "ppm"
-  }];
+  optional uint32 set_target_co2_conc = 5 [(meshtastic.field_metadata) = {unit: "ppm"}];
 
   /*
    * Altitude of sensor in meters above sea level. 0 - 3000m (overrides ambient pressure), CO2-capable variants only
@@ -1017,9 +1007,7 @@ message SCD30_config {
   /*
    * Reference temperature in degC
    */
-  optional float set_temperature = 3 [(meshtastic.field_metadata) = {
-    unit: "°C"
-  }];
+  optional float set_temperature = 3 [(meshtastic.field_metadata) = {unit: "°C"}];
 
   /*
    * Altitude of sensor in meters above sea level. 0 - 3000m (overrides ambient pressure)
