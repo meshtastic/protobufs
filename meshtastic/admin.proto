@@ -886,22 +886,30 @@ message SCD4X_config {
   /*
    * Recalibration target CO2 concentration in ppm (FRC or ASC)
    */
-  optional uint32 set_target_co2_conc = 2;
+  optional uint32 set_target_co2_conc = 2 [(meshtastic.field_metadata) = {unit: "ppm"}];
 
   /*
    * Reference temperature in degC
    */
-  optional float set_temperature = 3;
+  optional float set_temperature = 3 [(meshtastic.field_metadata) = {unit: "°C"}];
 
   /*
    * Altitude of sensor in meters above sea level. 0 - 3000m (overrides ambient pressure)
    */
-  optional uint32 set_altitude = 4;
+  optional uint32 set_altitude = 4 [(meshtastic.field_metadata) = {
+    unit: "m"
+    min_value: 0
+    max_value: 3000
+  }];
 
   /*
    * Sensor ambient pressure in Pa. 70000 - 120000 Pa (overrides altitude)
    */
-  optional uint32 set_ambient_pressure = 5;
+  optional uint32 set_ambient_pressure = 5 [(meshtastic.field_metadata) = {
+    unit: "Pa"
+    min_value: 70000
+    max_value: 120000
+  }];
 
   /*
    * Perform a factory reset of the sensor
@@ -918,7 +926,7 @@ message SEN5X_config {
   /*
    * Reference temperature in degC
    */
-  optional float set_temperature = 1;
+  optional float set_temperature = 1 [(meshtastic.field_metadata) = {unit: "°C"}];
 
   /*
    * One-shot mode (true for low power - one-shot mode, false for normal - continuous mode)
@@ -935,7 +943,7 @@ message SEN6X_config {
   /*
    * Reference temperature in degC
    */
-  optional float set_temperature = 1;
+  optional float set_temperature = 1 [(meshtastic.field_metadata) = {unit: "°C"}];
 
   /*
    * One-shot mode (true for low power - one-shot mode, false for normal - continuous mode)
@@ -955,17 +963,25 @@ message SEN6X_config {
   /*
    * Recalibration target CO2 concentration in ppm (FRC only), CO2-capable variants only
    */
-  optional uint32 set_target_co2_conc = 5;
+  optional uint32 set_target_co2_conc = 5 [(meshtastic.field_metadata) = {unit: "ppm"}];
 
   /*
    * Altitude of sensor in meters above sea level. 0 - 3000m (overrides ambient pressure), CO2-capable variants only
    */
-  optional uint32 set_altitude = 6;
+  optional uint32 set_altitude = 6 [(meshtastic.field_metadata) = {
+    unit: "m"
+    min_value: 0
+    max_value: 3000
+  }];
 
   /*
    * Sensor ambient pressure in Pa. 70000 - 120000 Pa (overrides altitude), CO2-capable variants only
    */
-  optional uint32 set_ambient_pressure = 7;
+  optional uint32 set_ambient_pressure = 7 [(meshtastic.field_metadata) = {
+    unit: "Pa"
+    min_value: 70000
+    max_value: 120000
+  }];
 
   /*
    * Perform a factory reset of the CO2 sensor's calibration, CO2-capable variants only
@@ -982,25 +998,37 @@ message SCD30_config {
   /*
    * Recalibration target CO2 concentration in ppm (FRC or ASC)
    */
-  optional uint32 set_target_co2_conc = 2;
+  optional uint32 set_target_co2_conc = 2 [(meshtastic.field_metadata) = {
+    unit: "ppm"
+    min_value: 400
+    max_value: 2000
+  }];
 
   /*
    * Reference temperature in degC
    */
-  optional float set_temperature = 3;
+  optional float set_temperature = 3 [(meshtastic.field_metadata) = {unit: "°C"}];
 
   /*
    * Altitude of sensor in meters above sea level. 0 - 3000m (overrides ambient pressure)
    */
-  optional uint32 set_altitude = 4;
+  optional uint32 set_altitude = 4 [(meshtastic.field_metadata) = {
+    unit: "m"
+    min_value: 0
+    max_value: 3000
+  }];
 
   /*
-   * Power mode for sensor (true for low power, false for normal)
+   * Measurement interval in seconds
    */
-  optional uint32 set_measurement_interval = 5;
+  optional uint32 set_measurement_interval = 5 [(meshtastic.field_metadata) = {
+    unit: "s"
+    min_value: 2
+    max_value: 1800
+  }];
 
   /*
-   * Perform a factory reset of the sensor
+   * Perform a soft reset of the sensor
    */
   optional bool soft_reset = 6;
 }
@@ -1009,14 +1037,20 @@ message SHTXX_config {
   /*
    * Accuracy mode (0 = low, 1 = medium, 2 = high)
    */
-  optional uint32 set_accuracy = 1;
+  optional uint32 set_accuracy = 1 [(meshtastic.field_metadata) = {
+    min_value: 0
+    max_value: 2
+  }];
 }
 
 message DS248X_config {
   /*
    * Main channel for temperature reporting (0-7)
    */
-  optional uint32 main_temperature_channel = 1;
+  optional uint32 main_temperature_channel = 1 [(meshtastic.field_metadata) = {
+    min_value: 0
+    max_value: 7
+  }];
 }
 
 message AS3935_config {
@@ -1024,5 +1058,9 @@ message AS3935_config {
    * Antenna tuning capacitance in pF, 0 to 120 in steps of 8. The antenna tank must
    * resonate within 3.5% of 500kHz; the correct trim is specific to the sensor board.
    */
-  optional uint32 set_tuning_cap_pf = 1;
+  optional uint32 set_tuning_cap_pf = 1 [(meshtastic.field_metadata) = {
+    unit: "pF"
+    min_value: 0
+    max_value: 120
+  }];
 }
