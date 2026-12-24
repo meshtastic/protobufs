@@ -9,6 +9,12 @@
 *NetworkConfig.rsyslog_server max_size:33
 *NetworkConfig.web_allowed_origin max_size:65
 
+# The largest local set_config must fit in Data.payload, including both oneofs.
+*WifiEnterpriseConfig.username max_size:49
+*WifiEnterpriseConfig.identity max_size:33
+*WifiEnterpriseConfig.password max_size:65
+*WifiEnterpriseConfig.domain max_size:64
+
 # Max of three ignored nodes for our testing
 *LoRaConfig.ignore_incoming max_count:3
 
