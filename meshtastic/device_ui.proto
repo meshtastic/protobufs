@@ -101,6 +101,17 @@ message DeviceUIConfig {
    */
   KeyboardBacklightMode keyboard_backlight = 20;
 
+  /*
+   * Source of environmental measurements displayed on the device.
+   */
+  EnvironmentDisplaySource environment_display_source = 21;
+
+  enum EnvironmentDisplaySource {
+    MESH = 0;
+    LOCAL_SENSOR = 1;
+    FAVORITE_NODES_ONLY = 2;
+  }
+
   enum KeyboardBacklightMode {
     /*
      * Off, until turned on from the keyboard or the menu.
