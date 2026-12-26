@@ -112,7 +112,6 @@ message DeviceUIConfig {
     FAVORITE_NODES_ONLY = 2;
   }
 
-
   enum KeyboardBacklightMode {
     /*
      * Off, until turned on from the keyboard or the menu.
