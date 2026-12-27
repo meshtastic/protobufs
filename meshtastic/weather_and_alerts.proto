@@ -15,12 +15,30 @@ option swift_prefix = "";
  * The variants are independent. A device may implement alerts alone and ignore
  * map layers, so alert support never needs an image decoder.
  *
- * Size: every message here should fit one packet that the firmware can sign.
- * On a channel without AEAD, firmware adds a 64-byte XEdDSA signature to
- * broadcasts unless the node's signature policy is Compatible, which leaves
- * 166 bytes of payload. A packet too big to sign is sent unsigned, and nodes
- * in Strict mode drop it. Producers fill optional fields only while the
- * message stays within that.
+ * Opt-in: clients show nothing from a sender the user has not accepted.
+ * - The first time a client receives an alert or a map layer from a node it
+ *   has no decision for, it asks the user whether to accept or ignore that
+ *   node's alerts, naming the node and summarizing what it received.
+ * - Accepting saves the node number and the node's public key. Ignoring is
+ *   remembered and not asked again. Users can review and change both.
+ * - Messages from a node that is not accepted never notify, never break
+ *   through Do Not Disturb, and are not drawn on the map, and they do not
+ *   count when grouping copies of an alert from several senders.
+ * - Clients verify an accepted sender as far as its security posture allows.
+ *   If the node signs its packets (NodeInfo.has_xeddsa_signed), its messages
+ *   are accepted only when MeshPacket.xeddsa_signed is true, so an unsigned
+ *   packet claiming its node number is dropped. If it does not sign, they are
+ *   accepted by node number alone, which any node can claim; clients should
+ *   say so where users review accepted senders.
+ * - If an accepted node's public key changes, the client asks again.
+ *
+ * Size: every message here should fit one packet that the firmware can sign,
+ * so that senders whose nodes sign can use it. On a channel without AEAD,
+ * firmware adds a 64-byte XEdDSA signature to broadcasts unless the node's
+ * signature policy is Compatible, which leaves 166 bytes of payload; a packet
+ * too big to sign is sent unsigned, and nodes in Strict mode drop it. Signing
+ * is the node's choice: a sender whose node does not sign may use the whole
+ * payload. Producers fill optional fields only while the message fits.
  */
 message WeatherAndAlerts {
   oneof payload_variant {
@@ -64,7 +82,8 @@ message WeatherAndAlerts {
  * sender change or remove another sender's copy: a cancellation removes only
  * the copy of the sender that sent it.
  *
- * Clients notify for a new alert, by alert_id or by group. They stay silent for later revisions
+ * Clients notify for a new alert from an accepted sender (see
+ * WeatherAndAlerts), by alert_id or by group. They stay silent for later revisions
  * unless severity rises, or the area now covers the client's own location
  * when the revision it held did not. They never notify as an emergency unless
  * status is ACTUAL.
