@@ -3526,7 +3526,7 @@ message ToRadio {
     /*
      * Choose which extra receive data the device streams to this client.
      */
-    RxReportSubscription rx_report_subscription = 8;
+    RxReportSubscription rx_report_subscription = 10;
   }
 }
 
@@ -3946,6 +3946,8 @@ enum ExcludedModules {
  * any later want_config_id. Each message replaces the previous one; all flags off ends it.
  * Ignored when sent before want_config_id. The device answers with
  * FromRadio.rx_report_subscription, holding what it put in effect.
+ * Lockdown coming on also ends it: the device then sends FromRadio.rx_report_subscription
+ * with every flag off, and unlocking does not restore it, so the client subscribes again.
  */
 message RxReportSubscription {
   /*
