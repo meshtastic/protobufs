@@ -54,20 +54,34 @@ message WeatherAndAlerts {
  * state. Clients keep the highest revision they have seen for at least 24
  * hours after the alert is cancelled or expires.
  *
- * Clients notify for a new alert_id. They stay silent for later revisions
+ * Several senders may relay the same alert. Clients keep each sender's copy
+ * as above, and group copies for display: one alert, one notification. Two
+ * copies are the same alert when their id_source is the same and not SENDER
+ * and their alert_id is the same. Copies with id_source SENDER may be grouped
+ * when they have the same event_code and event_scheme, overlapping areas, and
+ * issue times within 5 minutes. A group shows the copy with the highest
+ * revision and stays while any copy in it is active. Grouping never lets one
+ * sender change or remove another sender's copy: a cancellation removes only
+ * the copy of the sender that sent it.
+ *
+ * Clients notify for a new alert, by alert_id or by group. They stay silent for later revisions
  * unless severity rises, or the area now covers the client's own location
  * when the revision it held did not. They never notify as an emergency unless
  * status is ACTUAL.
  */
 message PublicAlert {
   /*
-   * Chosen by the sender, stable for one alert across its revisions and its
-   * cancellation. For example, a hash of the issuing agency's identifier.
+   * Stable for one alert across its revisions and its cancellation. How it is
+   * made is given by id_source: chosen by the sender, or derived from the
+   * issuer's own event identifier, so that every relay of the alert computes
+   * the same value.
    */
   fixed32 alert_id = 1;
 
   /*
-   * Increases with each change to the alert.
+   * Increases with each change to the alert. With id_source other than
+   * SENDER it must be the same at every relay: for NWS_VTEC it is the CAP
+   * sent time of the message, in seconds since the Unix epoch.
    */
   uint32 revision = 2;
 
@@ -281,6 +295,29 @@ message PublicAlert {
    * A short name for the issuer, for example "NWS OUN".
    */
   string source = 21;
+
+  /*
+   * How alert_id was made.
+   */
+  enum IdSource {
+    /*
+     * Chosen by the sender. Unique only together with the sending node.
+     */
+    SENDER = 0;
+    /*
+     * Derived from the NWS VTEC event: the first 4 bytes, read as a
+     * big-endian integer, of the SHA-256 digest of the UTF-8 string
+     * OFFICE.PHENOMENON.SIGNIFICANCE.ETN.YEAR, for example
+     * "KOUN.TO.W.0042.2026". YEAR is the year the event was first issued, so
+     * an event updated across New Year keeps its id. NWS splits some
+     * zone-based watches and advisories into several alerts with the same
+     * VTEC event, one per group of zones; for those, the string continues
+     * with "." and the alert's UGC zone codes, sorted and joined by ",", for
+     * example "KLWX.FA.A.0020.2026.MDZ003,MDZ004".
+     */
+    NWS_VTEC = 1;
+  }
+  IdSource id_source = 23;
 
   /*
    * The packet id of a plain-text copy of this alert that the sender also
