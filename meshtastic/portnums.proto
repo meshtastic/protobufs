@@ -123,6 +123,13 @@ enum PortNum {
   REMOTE_SHELL_APP = 13;
 
   /*
+   * Public alerts (CAP-style warnings, watches and advisories) and weather map
+   * layers such as radar.
+   * ENCODING: protobuf WeatherAndAlerts
+   */
+  WEATHER_AND_ALERTS_APP = 14;
+
+  /*
    * Provides a 'ping' service that replies to any packet it receives.
    * Also serves as a small example module.
    * ENCODING: ASCII Plaintext
