@@ -194,11 +194,13 @@ In `meshtastic/firmware`'s `bin/regen-protos.sh`, build the plugin and add a
 attribute (see [Parameters](#parameters)):
 
 ```bash
-go -C protobufs/tools/protoc-gen-fieldmeta build -o "$PWD/protoc-gen-fieldmeta" .
+FIELDMETA="$PWD/protoc-gen-fieldmeta"
+go -C protobufs/tools/protoc-gen-fieldmeta build -o "$FIELDMETA" .
+cd protobufs
 ../nanopb-0.4.9/generator-bin/protoc --experimental_allow_proto3_optional \
-  --plugin=protoc-gen-fieldmeta="$PWD/protoc-gen-fieldmeta" \
+  --plugin=protoc-gen-fieldmeta="$FIELDMETA" \
   "--nanopb_out=-S.cpp -v:../src/mesh/generated/" \
-  --fieldmeta_out=target=c,attributes=sensitive,protobufs_version="$(protobufs/scripts/protobufs-version.sh)":../src/mesh/generated/ \
+  --fieldmeta_out=target=c,attributes=sensitive,protobufs_version="$(scripts/protobufs-version.sh)":../src/mesh/generated/ \
   -I=../protobufs meshtastic/*.proto
 ```
 

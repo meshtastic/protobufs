@@ -3525,6 +3525,7 @@ message ToRadio {
 /*
  * Self-declared description of the client software on a local link, for attribution and debugging.
  * Untrusted text: never use it to enable, disable or change a feature.
+ * Senders keep each string within its byte limit (UTF-8): a radio fails to decode a longer one.
  * Carries no user or device identifiers (no user name, node ID, device model, OS version, install ID, locale or location).
  */
 message ClientHello {
@@ -3574,12 +3575,12 @@ message ClientHello {
   }
 
   /*
-   * Stable lowercase reverse-DNS identifier of the app, [a-z0-9._-], the same on every install, e.g. "org.example.app"
+   * Stable lowercase reverse-DNS identifier of the app, [a-z0-9._-], the same on every install, e.g. "org.example.app". At most 48 bytes.
    */
   string app_id = 1;
 
   /*
-   * The version the user sees, e.g. "2.8.6"; a non-release build appends semver build metadata naming its commit, e.g. "2.8.6+g1a2b3c4.debug"
+   * The version the user sees, e.g. "2.8.6"; a non-release build appends semver build metadata naming its commit, e.g. "2.8.6+g1a2b3c4.debug". At most 48 bytes.
    */
   string app_version = 2;
 
@@ -3589,17 +3590,17 @@ message ClientHello {
   Platform platform = 3;
 
   /*
-   * The client library the app is built on, if any, e.g. "meshtastic-python"
+   * The client library the app is built on, if any, e.g. "meshtastic-python". At most 24 bytes.
    */
   string library = 4;
 
   /*
-   * The library's version, in the same form as app_version
+   * The library's version, in the same form as app_version. At most 32 bytes.
    */
   string library_version = 5;
 
   /*
-   * The protobufs the client's bindings were generated from: "2.8.3" for a release, "2.8.3+60.gc850826" past it; empty if unknown
+   * The protobufs the client's bindings were generated from: "2.8.3" for a release, "2.8.3+60.gc850826" past it; empty if unknown. At most 32 bytes.
    */
   string protobufs_version = 6;
 }
