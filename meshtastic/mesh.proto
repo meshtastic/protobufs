@@ -3707,9 +3707,9 @@ message DeviceMetadata {
    * here, backed by that field, and for nothing else. Values enabled is not the
    * switch for are never listed: TRANSPORT_MQTT (switched by MQTTConfig.enabled),
    * TRANSPORT_UNICAST_UDP (part of TRANSPORT_MULTICAST_UDP), TRANSPORT_INTERNAL and
-   * TRANSPORT_API. Empty on firmware older than 2.8.3.
+   * TRANSPORT_API. Empty on firmware older than 2.8.5.
    */
-  repeated Config.TransportConfig.Transport supported_transports = 18 [(meshtastic.field_metadata) = {since_firmware: "2.8.3"}];
+  repeated Config.TransportConfig.Transport supported_transports = 18 [(meshtastic.field_metadata) = {since_firmware: "2.8.5"}];
 
   /*
    * nRF52 bootloader version, packed as major << 16 | minor << 8 | patch, as the
