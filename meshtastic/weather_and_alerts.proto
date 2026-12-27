@@ -305,15 +305,18 @@ message PublicAlert {
      */
     SENDER = 0;
     /*
-     * Derived from the NWS VTEC event: the first 4 bytes, read as a
-     * big-endian integer, of the SHA-256 digest of the UTF-8 string
+     * Derived from the alert's first NWS VTEC string: the first 4 bytes, read
+     * as a big-endian integer, of the SHA-256 digest of the UTF-8 string
      * OFFICE.PHENOMENON.SIGNIFICANCE.ETN.YEAR, for example
-     * "KOUN.TO.W.0042.2026". YEAR is the year the event was first issued, so
-     * an event updated across New Year keeps its id. NWS splits some
-     * zone-based watches and advisories into several alerts with the same
-     * VTEC event, one per group of zones; for those, the string continues
-     * with "." and the alert's UGC zone codes, sorted and joined by ",", for
-     * example "KLWX.FA.A.0020.2026.MDZ003,MDZ004".
+     * "KOUN.TO.W.0042.2026". YEAR is the year of the VTEC event beginning
+     * time, or of the CAP sent time when the beginning time is all zeros
+     * (an event already in effect). NWS splits some zone-based watches and
+     * advisories into several alerts with the same VTEC event, one per group
+     * of zones, and a relay cannot tell from one alert whether it was split;
+     * so for every alert without a polygon, the string continues with "."
+     * and the alert's UGC zone codes, sorted and joined by ",", for example
+     * "KLWX.FA.A.0020.2026.MDZ003,MDZ004". Every relay can apply this rule
+     * to the message in hand.
      */
     NWS_VTEC = 1;
   }
