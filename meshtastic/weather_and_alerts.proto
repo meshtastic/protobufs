@@ -45,7 +45,7 @@ message WeatherAndAlerts {
  * A public alert, modeled on the Common Alerting Protocol (CAP, OASIS CAP 1.2)
  * so that alerts from any country and any hazard fit, not only weather.
  *
- * The minimum useful alert is alert_id, revision, event_code and
+ * The minimum useful alert is alert_id, revision, status, event_code and
  * event_scheme, issued and expires_after. Everything else is optional.
  *
  * Lifecycle: an alert is identified by the sending node and alert_id. A
@@ -54,9 +54,10 @@ message WeatherAndAlerts {
  * state. Clients keep the highest revision they have seen for at least 24
  * hours after the alert is cancelled or expires.
  *
- * Clients notify for a new alert_id, and stay silent for later revisions
- * unless severity rises. They never notify as an emergency unless status is
- * ACTUAL.
+ * Clients notify for a new alert_id. They stay silent for later revisions
+ * unless severity rises, or the area now covers the client's own location
+ * when the revision it held did not. They never notify as an emergency unless
+ * status is ACTUAL.
  */
 message PublicAlert {
   /*
@@ -71,26 +72,31 @@ message PublicAlert {
   uint32 revision = 2;
 
   /*
-   * CAP status. Real alerts are ACTUAL; the rest must never raise an
-   * emergency notification, whatever the event.
+   * CAP status. Only ACTUAL is a real alert; every other value, including
+   * unset, must never raise an emergency notification, whatever the event.
    */
   enum Status {
     /*
+     * Not set. Never treated as a real alert, so a sender that forgets the
+     * status cannot raise one by mistake.
+     */
+    STATUS_UNSPECIFIED = 0;
+    /*
      * A real alert.
      */
-    ACTUAL = 0;
+    ACTUAL = 1;
     /*
      * Part of a planned exercise; not real.
      */
-    EXERCISE = 1;
+    EXERCISE = 2;
     /*
      * A technical test; not real.
      */
-    TEST = 2;
+    TEST = 3;
     /*
      * A message about the alerting system itself, not an alert.
      */
-    SYSTEM = 3;
+    SYSTEM = 4;
   }
   Status status = 3;
 
@@ -279,6 +285,9 @@ message PublicAlert {
   /*
    * The packet id of a plain-text copy of this alert that the sender also
    * sent for older clients. A client that receives both notifies once.
+   * Senders send a text copy only for a new alert or a cancellation, never
+   * for an update, which only increases revision; older clients would
+   * otherwise get a message for every change.
    */
   fixed32 text_id = 22;
 }
@@ -363,7 +372,10 @@ message MapLayerRequest {
   MapLayer.Kind kind = 1;
 
   /*
-   * The point, in 1e-7 degrees, as Position.latitude_i and longitude_i.
+   * The point, in 1e-7 degrees, as Position.latitude_i and longitude_i. The
+   * request is broadcast on the channel, so clients round the point to 0.1
+   * degree (about 11 km) or coarser before sending: a radar layer needs no
+   * more, and the asker's position stays imprecise.
    */
   sfixed32 latitude_i = 2;
   sfixed32 longitude_i = 3;
