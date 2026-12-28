@@ -38,7 +38,12 @@ option swift_prefix = "";
  * signature policy is Compatible, which leaves 166 bytes of payload; a packet
  * too big to sign is sent unsigned, and nodes in Strict mode drop it. Signing
  * is the node's choice: a sender whose node does not sign may use the whole
- * payload. Producers fill optional fields only while the message fits.
+ * payload. Producers fill optional fields only while the message fits, and
+ * give them up in this order: region_codes when there is an official polygon
+ * (it already gives the area), then area_description, then text, which is
+ * first shortened by whole sentences. In a replay of real NWS warnings, the
+ * instructions ("TAKE COVER NOW!") were what mattered most at the most
+ * urgent moments, while county codes repeated the polygon.
  */
 message WeatherAndAlerts {
   oneof payload_variant {
@@ -423,8 +428,10 @@ message PublicAlert {
    * Additional text from the issuer, in language, for what the fields cannot
    * say: for example the start of the issuer's instructions ("Move to an
    * interior room on the lowest floor"). Not a headline, which clients build
-   * from the fields. Optional; producers drop it first when the message does
-   * not fit, and may shorten it with an ellipsis.
+   * from the fields. Optional. When the message does not fit, producers give
+   * up region_codes and area_description first (see WeatherAndAlerts), then
+   * shorten this by whole sentences, cutting a sentence with an ellipsis
+   * only as a last resort.
    */
   string text = 28;
 }
