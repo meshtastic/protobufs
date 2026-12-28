@@ -87,6 +87,13 @@ message WeatherAndAlerts {
  * unless severity rises, or the area now covers the client's own location
  * when the revision it held did not. They never notify as an emergency unless
  * status is ACTUAL.
+ *
+ * Notice: clients build the text they show from the fields, in the user's
+ * language: the event (event_code, or event_text), the area
+ * (area_description, region_codes or the polygon), the times, the source and
+ * the hazards (max_wind_gust_kmh, max_hail_size_mm, tornado_detection,
+ * damage_threat). The issuer's own headline repeats these, so it is not sent;
+ * text carries what the fields cannot say.
  */
 message PublicAlert {
   /*
@@ -252,7 +259,8 @@ message PublicAlert {
   string event_text = 17;
 
   /*
-   * BCP 47 language of event_text and area_description, for example "en".
+   * BCP 47 language of event_text, area_description and text, for example
+   * "en".
    */
   string language = 18;
 
@@ -349,6 +357,76 @@ message PublicAlert {
    * otherwise get a message for every change.
    */
   fixed32 text_id = 22;
+
+  /*
+   * The strongest wind gust expected, in kilometers per hour. 0 means not
+   * given. NWS sends it in mph as maxWindGust.
+   */
+  uint32 max_wind_gust_kmh = 24;
+
+  /*
+   * The largest hail expected, in millimeters. 0 means not given. NWS sends
+   * it in inches as maxHailSize.
+   */
+  uint32 max_hail_size_mm = 25;
+
+  /*
+   * How a tornado in this alert is known.
+   */
+  enum TornadoDetection {
+    /*
+     * Not given, or the alert is not about a tornado.
+     */
+    TORNADO_DETECTION_UNSPECIFIED = 0;
+    /*
+     * A tornado is possible.
+     */
+    TORNADO_POSSIBLE = 1;
+    /*
+     * Radar shows rotation that indicates a tornado.
+     */
+    RADAR_INDICATED = 2;
+    /*
+     * A tornado has been seen.
+     */
+    TORNADO_OBSERVED = 3;
+  }
+  TornadoDetection tornado_detection = 26;
+
+  /*
+   * How much damage the issuer expects, for issuers that tag it, such as NWS
+   * damage threat tags on severe thunderstorm, tornado and flash flood
+   * warnings. Clients may raise the alert's prominence with it.
+   */
+  enum DamageThreat {
+    /*
+     * Not given: the alert's usual level.
+     */
+    DAMAGE_THREAT_UNSPECIFIED = 0;
+    /*
+     * Considerable damage expected.
+     */
+    CONSIDERABLE = 1;
+    /*
+     * Destructive damage expected.
+     */
+    DESTRUCTIVE = 2;
+    /*
+     * Catastrophic damage expected, for example a tornado or flash flood
+     * emergency.
+     */
+    CATASTROPHIC = 3;
+  }
+  DamageThreat damage_threat = 27;
+
+  /*
+   * Additional text from the issuer, in language, for what the fields cannot
+   * say: for example the start of the issuer's instructions ("Move to an
+   * interior room on the lowest floor"). Not a headline, which clients build
+   * from the fields. Optional; producers drop it first when the message does
+   * not fit, and may shorten it with an ellipsis.
+   */
+  string text = 28;
 }
 
 /*

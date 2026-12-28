@@ -11,3 +11,4 @@
 *MapLayer.alert_ids max_count:8
 *MapLayer.im4 max_size:200
 *MapLayer.source max_size:16
+*PublicAlert.text max_size:160
