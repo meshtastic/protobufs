@@ -101,6 +101,43 @@ message DeviceUIConfig {
    */
   KeyboardBacklightMode keyboard_backlight = 20;
 
+  /*
+   * Output level for the shared speaker, independent of which sounds are enabled.
+   */
+  SpeakerVolume speaker_volume = 21;
+
+  enum SpeakerVolume {
+    /*
+     * Keep the saved level on updates from older clients. Use the board default on first boot.
+     */
+    VOLUME_UNSPECIFIED = 0;
+
+    /*
+     * Silence the speaker without changing vibration or notification preferences.
+     */
+    VOLUME_MUTE = 1;
+
+    /*
+     * Quietest audible level.
+     */
+    VOLUME_LOW = 2;
+
+    /*
+     * Moderate playback level.
+     */
+    VOLUME_MEDIUM = 3;
+
+    /*
+     * Loud playback below the board's normal output.
+     */
+    VOLUME_HIGH = 4;
+
+    /*
+     * Full output at the board's configured gain.
+     */
+    VOLUME_MAX = 5;
+  }
+
   enum KeyboardBacklightMode {
     /*
      * Off, until turned on from the keyboard or the menu.
