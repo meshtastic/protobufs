@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "The org's KMP library policy (3-day soak, automerge baseline, kotlin-toolchain and first-party holds; see meshtastic/.github:kmp-library.json), which also reads Kotlin from packages/kmp's module files and template. Local rules cover the rest of this repo's generators: Renovate merges itself because the repo has auto-merge off, the buf CLI is read once, and workflow changes keep a human review.",
-  "extends": ["local>meshtastic/.github:kmp-library"],
+  "description": "The org's KMP library policy (3-day soak, automerge baseline, kotlin-toolchain and first-party holds; see meshtastic/kmp-toolchain:kmp-library.json), which also reads Kotlin from packages/kmp's module files and template. Local rules cover the rest of this repo's generators: Renovate merges itself because the repo has auto-merge off, the buf CLI is read once, and workflow changes keep a human review.",
+  "extends": ["local>meshtastic/kmp-toolchain:kmp-library"],
   "platformAutomerge": false,
   "packageRules": [
     {
