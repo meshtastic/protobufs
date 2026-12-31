@@ -1011,6 +1011,15 @@ message ModuleConfig {
       description: "Display air quality measurements on device"
       since_firmware: "2.7.18"
     }];
+
+    /*
+     * Additive temperature correction in Celsius for this device's environment
+     * temperature and soil temperature readings. Zero leaves readings unchanged.
+     */
+    float environment_temperature_offset_c = 16 [(meshtastic.field_metadata) = {
+      label: "Environment temperature offset"
+      description: "Temperature correction in Celsius applied to local environment readings."
+    }];
   }
 
   /*
