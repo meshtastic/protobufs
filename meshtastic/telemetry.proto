@@ -58,7 +58,7 @@ message EnvironmentMetrics {
   optional float barometric_pressure = 3;
 
   /*
-   * Gas resistance in MOhm measured
+   * Gas resistance in kOhm measured
    */
   optional float gas_resistance = 4;
 
