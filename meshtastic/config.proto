@@ -1069,6 +1069,15 @@ message Config {
       description: "Draw messages on the device screen as bubbles."
       since_firmware: "2.7.19"
     }];
+
+    /*
+     * Carousel index shown dimmed after the display timeout while externally powered.
+     * Unset turns the screen off. Indices may change after reboot or firmware changes.
+     */
+    optional uint32 idle_screen = 17 [(meshtastic.field_metadata) = {
+      label: "Idle Screen"
+      description: "Carousel index to show dimmed on external power. Leave unset to turn the screen off."
+    }];
   }
 
   /*
