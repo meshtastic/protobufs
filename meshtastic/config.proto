@@ -804,6 +804,55 @@ message Config {
   }
 
   /*
+   * Optional 802.1X credentials for NetworkConfig.wifi_ssid. Updates require a
+   * local connection. Kept separate so old clients can update IP settings
+   * without replacing the EAP profile.
+   */
+  message WifiEnterpriseConfig {
+    enum Method {
+      /* Disable enterprise authentication. */
+      DISABLED = 0 [(meshtastic.enum_value_metadata) = {label: "Personal or open"}];
+      /* PEAP with MSCHAPv2 inner authentication. */
+      PEAP_MSCHAPV2 = 1 [(meshtastic.enum_value_metadata) = {label: "PEAP / MSCHAPv2"}];
+      /* EAP-TTLS with MSCHAPv2 inner authentication. */
+      TTLS_MSCHAPV2 = 2 [(meshtastic.enum_value_metadata) = {label: "EAP-TTLS / MSCHAPv2"}];
+      /* EAP-TTLS with PAP inner authentication. */
+      TTLS_PAP = 3 [(meshtastic.enum_value_metadata) = {label: "EAP-TTLS / PAP"}];
+      /* EAP-TTLS with CHAP inner authentication. */
+      TTLS_CHAP = 4 [(meshtastic.enum_value_metadata) = {label: "EAP-TTLS / CHAP"}];
+      /* EAP-TTLS with MSCHAP inner authentication. */
+      TTLS_MSCHAP = 5 [(meshtastic.enum_value_metadata) = {label: "EAP-TTLS / MSCHAP"}];
+    }
+
+    /* DISABLED clears the profile. Enterprise authentication never uses wifi_psk. */
+    Method method = 1 [(meshtastic.field_metadata) = {label: "EAP method"}];
+
+    /* Inner authentication username, including the realm when required. */
+    string username = 2 [(meshtastic.field_metadata) = {
+      label: "Username"
+      sensitive: true
+    }];
+
+    /* Outer EAP identity. If empty the username is sent outside the tunnel. */
+    string identity = 3 [(meshtastic.field_metadata) = {
+      label: "Outer identity"
+      sensitive: true
+    }];
+
+    /* Write-only. Empty retains the password for the same method, account, identity, server, and CA mode. */
+    string password = 4 [(meshtastic.field_metadata) = {
+      label: "Password"
+      sensitive: true
+    }];
+
+    /* Required DNS name in the authentication server certificate. */
+    string domain = 5 [(meshtastic.field_metadata) = {label: "RADIUS server name"}];
+
+    /* Select the locally provisioned CA; otherwise use the firmware trust store. A trusted CA is required. */
+    bool use_custom_ca = 6 [(meshtastic.field_metadata) = {label: "Use custom CA"}];
+  }
+
+  /*
    * Display Config
    */
   message DisplayConfig {
@@ -1809,5 +1858,6 @@ message Config {
     SecurityConfig security = 8;
     SessionkeyConfig sessionkey = 9;
     DeviceUIConfig device_ui = 10;
+    WifiEnterpriseConfig wifi_enterprise = 11;
   }
 }
