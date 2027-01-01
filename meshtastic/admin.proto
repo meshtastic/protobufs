@@ -83,6 +83,16 @@ message AdminMessage {
      * device-ui config
      */
     DEVICEUI_CONFIG = 9;
+
+    /*
+     * Transport config
+     */
+    TRANSPORT_CONFIG = 10;
+
+    /*
+     * AX.25 link settings
+     */
+    AX25_CONFIG = 11;
   }
 
   /*
