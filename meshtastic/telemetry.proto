@@ -36,6 +36,11 @@ message DeviceMetrics {
    * How long the device has been running since the last reboot (in seconds)
    */
   optional uint32 uptime_seconds = 5;
+
+  /*
+   * Battery temperature measured (*C)
+   */
+  optional float battery_temperature = 7;
 }
 
 /*
