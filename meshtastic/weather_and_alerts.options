@@ -1,0 +1,14 @@
+*PublicAlert.event_code max_size:16
+*PublicAlert.event_scheme max_size:16
+*PublicAlert.lat max_count:32
+*PublicAlert.lon max_count:32
+*PublicAlert.region_scheme max_size:16
+*PublicAlert.region_codes max_count:16 max_size:16
+*PublicAlert.area_description max_size:64
+*PublicAlert.event_text max_size:64
+*PublicAlert.language max_size:12
+*PublicAlert.source max_size:16
+*MapLayer.alert_ids max_count:8
+*MapLayer.im4 max_size:200
+*MapLayer.source max_size:16
+*PublicAlert.text max_size:160

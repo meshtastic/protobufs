@@ -1,0 +1,531 @@
+syntax = "proto3";
+
+package meshtastic;
+
+option csharp_namespace = "Meshtastic.Protobufs";
+option go_package = "github.com/meshtastic/go/generated";
+option java_outer_classname = "WeatherAndAlertsProtos";
+option java_package = "org.meshtastic.proto";
+option swift_prefix = "";
+
+/*
+ * Public alerts and weather map layers, sent as the Data.payload of
+ * WEATHER_AND_ALERTS_APP. One variant per packet.
+ *
+ * The variants are independent. A device may implement alerts alone and ignore
+ * map layers, so alert support never needs an image decoder.
+ *
+ * Opt-in: clients show nothing from a sender the user has not accepted.
+ * - The first time a client receives an alert or a map layer from a node it
+ *   has no decision for, it asks the user whether to accept or ignore that
+ *   node's alerts, naming the node and summarizing what it received.
+ * - Accepting saves the node number and the node's public key. Ignoring is
+ *   remembered and not asked again. Users can review and change both.
+ * - Messages from a node that is not accepted never notify, never break
+ *   through Do Not Disturb, and are not drawn on the map, and they do not
+ *   count when grouping copies of an alert from several senders.
+ * - Clients verify an accepted sender as far as its security posture allows.
+ *   If the node signs its packets (NodeInfo.has_xeddsa_signed), its messages
+ *   are accepted only when MeshPacket.xeddsa_signed is true, so an unsigned
+ *   packet claiming its node number is dropped. If it does not sign, they are
+ *   accepted by node number alone, which any node can claim; clients should
+ *   say so where users review accepted senders.
+ * - If an accepted node's public key changes, the client asks again.
+ *
+ * Size: every message here should fit one packet that the firmware can sign,
+ * so that senders whose nodes sign can use it. On a channel without AEAD,
+ * firmware adds a 64-byte XEdDSA signature to broadcasts unless the node's
+ * signature policy is Compatible, which leaves 166 bytes of payload; a packet
+ * too big to sign is sent unsigned, and nodes in Strict mode drop it. Signing
+ * is the node's choice: a sender whose node does not sign may use the whole
+ * payload. Producers fill optional fields only while the message fits, and
+ * give them up in this order: region_codes when there is an official polygon
+ * (it already gives the area), then area_description, then text, which is
+ * first shortened by whole sentences. In a replay of real NWS warnings, the
+ * instructions ("TAKE COVER NOW!") were what mattered most at the most
+ * urgent moments, while county codes repeated the polygon.
+ */
+message WeatherAndAlerts {
+  oneof payload_variant {
+    /*
+     * A public alert: a warning, watch, advisory or statement.
+     */
+    PublicAlert alert = 1;
+
+    /*
+     * An image pinned to the map, such as weather radar.
+     */
+    MapLayer layer = 2;
+
+    /*
+     * Asks nodes that provide map layers for one around a point.
+     */
+    MapLayerRequest layer_request = 3;
+  }
+}
+
+/*
+ * A public alert, modeled on the Common Alerting Protocol (CAP, OASIS CAP 1.2)
+ * so that alerts from any country and any hazard fit, not only weather.
+ *
+ * The minimum useful alert is alert_id, revision, status, event_code and
+ * event_scheme, issued and expires_after. Everything else is optional.
+ *
+ * Lifecycle: an alert is identified by the sending node and alert_id. A
+ * message with a higher revision replaces the one a client holds; a lower or
+ * equal revision is ignored, so a delayed copy cannot bring back an older
+ * state. Clients keep the highest revision they have seen for at least 24
+ * hours after the alert is cancelled or expires.
+ *
+ * Several senders may relay the same alert. Clients keep each sender's copy
+ * as above, and group copies for display: one alert, one notification. Two
+ * copies are the same alert when their id_source is the same and not SENDER
+ * and their alert_id is the same. Copies with id_source SENDER may be grouped
+ * when they have the same event_code and event_scheme, overlapping areas, and
+ * issue times within 5 minutes. A group shows the copy with the highest
+ * revision and stays while any copy in it is active. Grouping never lets one
+ * sender change or remove another sender's copy: a cancellation removes only
+ * the copy of the sender that sent it.
+ *
+ * Clients notify for a new alert from an accepted sender (see
+ * WeatherAndAlerts), by alert_id or by group. They stay silent for later revisions
+ * unless severity rises, or the area now covers the client's own location
+ * when the revision it held did not. They never notify as an emergency unless
+ * status is ACTUAL.
+ *
+ * Notice: clients build the text they show from the fields, in the user's
+ * language: the event (event_code, or event_text), the area
+ * (area_description, region_codes or the polygon), the times, the source and
+ * the hazards (max_wind_gust_kmh, max_hail_size_mm, tornado_detection,
+ * damage_threat). The issuer's own headline repeats these, so it is not sent;
+ * text carries what the fields cannot say.
+ */
+message PublicAlert {
+  /*
+   * Stable for one alert across its revisions and its cancellation. How it is
+   * made is given by id_source: chosen by the sender, or derived from the
+   * issuer's own event identifier, so that every relay of the alert computes
+   * the same value.
+   */
+  fixed32 alert_id = 1;
+
+  /*
+   * Increases with each change to the alert. With id_source other than
+   * SENDER it must be the same at every relay: for NWS_VTEC it is the CAP
+   * sent time of the message, in seconds since the Unix epoch.
+   */
+  uint32 revision = 2;
+
+  /*
+   * CAP status. Only ACTUAL is a real alert; every other value, including
+   * unset, must never raise an emergency notification, whatever the event.
+   */
+  enum Status {
+    /*
+     * Not set. Never treated as a real alert, so a sender that forgets the
+     * status cannot raise one by mistake.
+     */
+    STATUS_UNSPECIFIED = 0;
+    /*
+     * A real alert.
+     */
+    ACTUAL = 1;
+    /*
+     * Part of a planned exercise; not real.
+     */
+    EXERCISE = 2;
+    /*
+     * A technical test; not real.
+     */
+    TEST = 3;
+    /*
+     * A message about the alerting system itself, not an alert.
+     */
+    SYSTEM = 4;
+  }
+  Status status = 3;
+
+  /*
+   * The alert has been cancelled: remove it. Other fields may be left out.
+   */
+  bool cancelled = 4;
+
+  /*
+   * The event in the issuer's coding scheme, for example "TOR" for a tornado
+   * warning in SAME/EAS codes.
+   */
+  string event_code = 5;
+
+  /*
+   * The scheme event_code belongs to, for example "SAME".
+   */
+  string event_scheme = 6;
+
+  /*
+   * CAP severity.
+   */
+  enum Severity {
+    /*
+     * Severity not given.
+     */
+    SEVERITY_UNKNOWN = 0;
+    /*
+     * Extraordinary threat to life or property.
+     */
+    EXTREME = 1;
+    /*
+     * Significant threat to life or property.
+     */
+    SEVERE = 2;
+    /*
+     * Possible threat to life or property.
+     */
+    MODERATE = 3;
+    /*
+     * Minimal to no known threat to life or property.
+     */
+    MINOR = 4;
+  }
+  Severity severity = 7;
+
+  /*
+   * When the alert was issued, in seconds since the Unix epoch.
+   */
+  fixed32 issued = 8;
+
+  /*
+   * Seconds after issued when the alert expires. 0 means unknown: clients
+   * then use their own timeout.
+   */
+  uint32 expires_after = 9;
+
+  /*
+   * Where the area below comes from.
+   */
+  enum AreaSource {
+    /*
+     * No polygon. The area, if any, is given by region_codes.
+     */
+    NO_POLYGON = 0;
+
+    /*
+     * The polygon is the issuer's own alert area.
+     */
+    OFFICIAL_POLYGON = 1;
+
+    /*
+     * The polygon approximates the area, for example a stored county
+     * boundary for a SAME location code. The alert may cover only part of it,
+     * and clients must draw it so it cannot be mistaken for an official
+     * polygon.
+     */
+    APPROXIMATE_POLYGON = 2;
+  }
+  AreaSource area_source = 10;
+
+  /*
+   * Polygon coordinates are in units of 10^-decimals degree. NWS polygons use
+   * 2. 0 is read as 7, the precision of Position.latitude_i.
+   */
+  uint32 decimals = 11;
+
+  /*
+   * The polygon's vertices as two packed columns, as TAK's DrawnShape does,
+   * but each value is a delta from the previous vertex; the first is a delta
+   * from 0. Vertex N is (sum of lat[0..N], sum of lon[0..N]). The columns must
+   * have the same length, at least 3, and the polygon is implicitly closed.
+   * Producers simplify a polygon with more vertices than fit.
+   */
+  repeated sint32 lat = 12;
+  repeated sint32 lon = 13;
+
+  /*
+   * The scheme region_codes belong to, for example "SAME".
+   */
+  string region_scheme = 14;
+
+  /*
+   * Areas the alert covers, in region_scheme, for example "040031" for
+   * Comanche County, Oklahoma. May be left empty when area_source is
+   * OFFICIAL_POLYGON; required when there is no polygon.
+   */
+  repeated string region_codes = 15;
+
+  /*
+   * A short human-readable description of the area, for clients without a
+   * map or a region table, for example "Comanche and Grady counties".
+   */
+  string area_description = 16;
+
+  /*
+   * The event as text, for events a client may not know, for example
+   * "Tornado Warning".
+   */
+  string event_text = 17;
+
+  /*
+   * BCP 47 language of event_text, area_description and text, for example
+   * "en".
+   */
+  string language = 18;
+
+  /*
+   * CAP urgency.
+   */
+  enum Urgency {
+    /*
+     * Urgency not given.
+     */
+    URGENCY_UNKNOWN = 0;
+    /*
+     * Responsive action should be taken immediately.
+     */
+    IMMEDIATE = 1;
+    /*
+     * Responsive action should be taken soon, within the next hour.
+     */
+    EXPECTED = 2;
+    /*
+     * Responsive action should be taken in the near future.
+     */
+    FUTURE = 3;
+    /*
+     * Responsive action is no longer required.
+     */
+    PAST = 4;
+  }
+  Urgency urgency = 19;
+
+  /*
+   * CAP certainty.
+   */
+  enum Certainty {
+    /*
+     * Certainty not given.
+     */
+    CERTAINTY_UNKNOWN = 0;
+    /*
+     * Determined to have occurred or to be ongoing.
+     */
+    OBSERVED = 1;
+    /*
+     * Likely, more than about 50 percent.
+     */
+    LIKELY = 2;
+    /*
+     * Possible but not likely, about 50 percent or less.
+     */
+    POSSIBLE = 3;
+    /*
+     * Not expected to occur.
+     */
+    UNLIKELY = 4;
+  }
+  Certainty certainty = 20;
+
+  /*
+   * A short name for the issuer, for example "NWS OUN".
+   */
+  string source = 21;
+
+  /*
+   * How alert_id was made.
+   */
+  enum IdSource {
+    /*
+     * Chosen by the sender. Unique only together with the sending node.
+     */
+    SENDER = 0;
+    /*
+     * Derived from the alert's first NWS VTEC string: the first 4 bytes, read
+     * as a big-endian integer, of the SHA-256 digest of the UTF-8 string
+     * OFFICE.PHENOMENON.SIGNIFICANCE.ETN.YEAR, for example
+     * "KOUN.TO.W.0042.2026". YEAR is the year of the VTEC event beginning
+     * time, or of the CAP sent time when the beginning time is all zeros
+     * (an event already in effect). NWS splits some zone-based watches and
+     * advisories into several alerts with the same VTEC event, one per group
+     * of zones, and a relay cannot tell from one alert whether it was split;
+     * so for every alert without a polygon, the string continues with "."
+     * and the alert's UGC zone codes, sorted and joined by ",", for example
+     * "KLWX.FA.A.0020.2026.MDZ003,MDZ004". Every relay can apply this rule
+     * to the message in hand.
+     */
+    NWS_VTEC = 1;
+  }
+  IdSource id_source = 23;
+
+  /*
+   * The packet id of a plain-text copy of this alert that the sender also
+   * sent for older clients. A client that receives both notifies once.
+   * Senders send a text copy only for a new alert or a cancellation, never
+   * for an update, which only increases revision; older clients would
+   * otherwise get a message for every change.
+   */
+  fixed32 text_id = 22;
+
+  /*
+   * The strongest wind gust expected, in kilometers per hour. 0 means not
+   * given. NWS sends it in mph as maxWindGust.
+   */
+  uint32 max_wind_gust_kmh = 24;
+
+  /*
+   * The largest hail expected, in millimeters. 0 means not given. NWS sends
+   * it in inches as maxHailSize.
+   */
+  uint32 max_hail_size_mm = 25;
+
+  /*
+   * How a tornado in this alert is known.
+   */
+  enum TornadoDetection {
+    /*
+     * Not given, or the alert is not about a tornado.
+     */
+    TORNADO_DETECTION_UNSPECIFIED = 0;
+    /*
+     * A tornado is possible.
+     */
+    TORNADO_POSSIBLE = 1;
+    /*
+     * Radar shows rotation that indicates a tornado.
+     */
+    RADAR_INDICATED = 2;
+    /*
+     * A tornado has been seen.
+     */
+    TORNADO_OBSERVED = 3;
+  }
+  TornadoDetection tornado_detection = 26;
+
+  /*
+   * How much damage the issuer expects, for issuers that tag it, such as NWS
+   * damage threat tags on severe thunderstorm, tornado and flash flood
+   * warnings. Clients may raise the alert's prominence with it.
+   */
+  enum DamageThreat {
+    /*
+     * Not given: the alert's usual level.
+     */
+    DAMAGE_THREAT_UNSPECIFIED = 0;
+    /*
+     * Considerable damage expected.
+     */
+    CONSIDERABLE = 1;
+    /*
+     * Destructive damage expected.
+     */
+    DESTRUCTIVE = 2;
+    /*
+     * Catastrophic damage expected, for example a tornado or flash flood
+     * emergency.
+     */
+    CATASTROPHIC = 3;
+  }
+  DamageThreat damage_threat = 27;
+
+  /*
+   * Additional text from the issuer, in language, for what the fields cannot
+   * say: for example the start of the issuer's instructions ("Move to an
+   * interior room on the lowest floor"). Not a headline, which clients build
+   * from the fields. Optional. When the message does not fit, producers give
+   * up region_codes and area_description first (see WeatherAndAlerts), then
+   * shorten this by whole sentences, cutting a sentence with an ellipsis
+   * only as a last resort.
+   */
+  string text = 28;
+}
+
+/*
+ * An im4 image pinned to the map, such as weather radar. It may relate to
+ * alerts or stand alone.
+ *
+ * A client keeps one layer per sending node and kind: a newer observed time
+ * replaces the layer it holds, and an older one is ignored. A layer with an
+ * empty im4 clears that node's layer of that kind.
+ */
+message MapLayer {
+  /*
+   * What the layer shows.
+   */
+  enum Kind {
+    /*
+     * Weather radar base reflectivity.
+     */
+    RADAR_REFLECTIVITY = 0;
+  }
+  Kind kind = 1;
+
+  /*
+   * When the data was observed, in seconds since the Unix epoch.
+   */
+  fixed32 observed = 2;
+
+  /*
+   * Seconds after observed when the layer is stale and clients remove it.
+   * 0 means unknown: clients then use their own timeout.
+   */
+  uint32 stale_after = 3;
+
+  /*
+   * Which value each color in the image means, so clients can draw a legend.
+   */
+  enum Legend {
+    /*
+     * Base reflectivity in the usual radar colors, at 20, 30, 40, 45, 50
+     * and 60 dBZ.
+     */
+    REFLECTIVITY_DBZ = 0;
+  }
+  Legend legend = 4;
+
+  /*
+   * Alerts this layer relates to, by alert_id from the same sender. Optional.
+   */
+  repeated fixed32 alert_ids = 5;
+
+  /*
+   * The image's area, in 1e-7 degrees, as Position.latitude_i: the top edge,
+   * and the left and right edges. The image fills the area, its cells square
+   * in Web Mercator, so the bottom edge follows from its aspect ratio. When
+   * east_i is less than west_i the area crosses the 180th meridian.
+   */
+  sfixed32 north_i = 6;
+  sfixed32 west_i = 7;
+  sfixed32 east_i = 8;
+
+  /*
+   * The image, in im4. Empty clears the layer.
+   */
+  bytes im4 = 9;
+
+  /*
+   * A short name for the data's source, for example "NEXRAD".
+   */
+  string source = 10;
+}
+
+/*
+ * Asks for a map layer around a point. A node that provides the kind answers
+ * with a MapLayer broadcast on the same channel, with Data.request_id set to
+ * this packet's id, so the asker can match it and others nearby can use it.
+ * Providers rate-limit answers, and may answer a repeated request with the
+ * layer they last sent, or not at all.
+ */
+message MapLayerRequest {
+  MapLayer.Kind kind = 1;
+
+  /*
+   * The point, in 1e-7 degrees, as Position.latitude_i and longitude_i. The
+   * request is broadcast on the channel, so clients round the point to 0.1
+   * degree (about 11 km) or coarser before sending: a radar layer needs no
+   * more, and the asker's position stays imprecise.
+   */
+  sfixed32 latitude_i = 2;
+  sfixed32 longitude_i = 3;
+
+  /*
+   * How far around the point, in kilometers.
+   */
+  uint32 radius_km = 4;
+}
