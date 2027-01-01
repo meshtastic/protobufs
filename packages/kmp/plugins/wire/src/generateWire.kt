@@ -56,7 +56,9 @@ fun generateWire(
         )
         targets += CustomTarget(
             outDirectory = metadataOut.pathString,
-            schemaHandlerFactory = FieldMetadataRegistryHandlerFactory(),
+            schemaHandlerFactory = FieldMetadataRegistryHandlerFactory(
+                settings.protobufsVersion.also(::requireValidProtobufsVersion),
+            ),
         )
     }
     if (settings.serializers) {

@@ -21,6 +21,11 @@
 //
 // Optional `attributes=a+b` emits only the named FieldMetadata attributes and
 // drops entries that set none of them (e.g. `target=c,attributes=sensitive`).
+//
+// Optional `protobufs_version=<v>` stamps the protobufs version the bindings
+// were generated from into one constant per target: "2.8.3" at a release tag,
+// "2.8.3+60.gc850826" (commits past it, short hash, optional ".dirty") past
+// one. scripts/protobufs-version.sh prints the value. Absent means empty.
 package main
 
 import (
@@ -28,6 +33,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -91,7 +97,27 @@ const (
 )
 
 // emitter renders the collected schema + entries into one generated file.
-type emitter func(schema []schemaField, entries []entry) (filename, content string)
+type emitter func(schema []schemaField, entries []entry, protobufsVersion string) (filename, content string)
+
+// maxProtobufsVersionLen matches ClientHello.protobufs_version's max_size (33 with the NUL).
+const maxProtobufsVersionLen = 32
+
+var protobufsVersionPattern = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\+(0|[1-9][0-9]*)\.g[0-9a-f]{7,12}(\.dirty)?)?$`)
+
+// validateProtobufsVersion accepts empty, "X.Y.Z" or "X.Y.Z+N.g<hex>[.dirty]",
+// so a Maven snapshot name or a branch slug can never reach the generated constant.
+func validateProtobufsVersion(v string) error {
+	if v == "" {
+		return nil
+	}
+	if len(v) > maxProtobufsVersionLen {
+		return fmt.Errorf("parameter 'protobufs_version=%s': longer than %d bytes", v, maxProtobufsVersionLen)
+	}
+	if !protobufsVersionPattern.MatchString(v) {
+		return fmt.Errorf("parameter 'protobufs_version=%s': want X.Y.Z or X.Y.Z+N.g<7-12 hex>[.dirty]", v)
+	}
+	return nil
+}
 
 var emitters = map[string]emitter{
 	"c":          emitC,
@@ -135,13 +161,17 @@ func generate(req *pluginpb.CodeGeneratorRequest) (*pluginpb.CodeGeneratorRespon
 	// emit every attribute.
 	var unknownParams []string
 	for k := range params {
-		if k != "target" && k != "attributes" {
+		if k != "target" && k != "attributes" && k != "protobufs_version" {
 			unknownParams = append(unknownParams, k)
 		}
 	}
 	if len(unknownParams) > 0 {
 		sort.Strings(unknownParams)
-		return nil, fmt.Errorf("unknown parameter(s) %s (known: target, attributes)", strings.Join(unknownParams, ", "))
+		return nil, fmt.Errorf("unknown parameter(s) %s (known: target, attributes, protobufs_version)", strings.Join(unknownParams, ", "))
+	}
+	protobufsVersion := params["protobufs_version"]
+	if err := validateProtobufsVersion(protobufsVersion); err != nil {
+		return nil, err
 	}
 	target := params["target"]
 	if target == "" {
@@ -230,7 +260,7 @@ func generate(req *pluginpb.CodeGeneratorRequest) (*pluginpb.CodeGeneratorRespon
 			return nil, err
 		}
 	}
-	filename, content := emit(schema, entries)
+	filename, content := emit(schema, entries, protobufsVersion)
 
 	return &pluginpb.CodeGeneratorResponse{
 		SupportedFeatures: proto.Uint64(uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)),
